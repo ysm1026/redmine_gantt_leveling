@@ -1,0 +1,163 @@
+<h2><%= l(:label_auto_leveling_settings) %></h2>
+
+<%= form_tag(project_auto_leveling_setting_path(@project), method: :patch) do %>
+  <div class="box tabular">
+    <p>
+      <%= check_box_tag 'auto_leveling_setting[enabled]', '1', @setting.enabled %>
+      <label for="auto_leveling_setting_enabled"><%= l(:label_enabled) %></label>
+    </p>
+
+    <p>
+      <label for="auto_leveling_setting_schedule_type"><%= l(:field_schedule_type) %></label>
+      <%= select_tag 'auto_leveling_setting[schedule_type]',
+          options_for_select([
+            [l(:label_daily), 'daily'],
+            [l(:label_weekly), 'weekly'],
+            [l(:label_monthly), 'monthly']
+          ], @setting.schedule_type),
+          id: 'schedule_type_select' %>
+    </p>
+
+    <p>
+      <label for="auto_leveling_setting_execution_time"><%= l(:label_execution_time) %></label>
+      <%= time_field_tag 'auto_leveling_setting[execution_time]', @setting.execution_time_str %>
+    </p>
+
+    <p id="day_of_week_field" style="<%= @setting.schedule_type == 'weekly' ? '' : 'display: none;' %>">
+      <label for="auto_leveling_setting_day_of_week"><%= l(:label_day_of_week) %></label>
+      <%= select_tag 'auto_leveling_setting[day_of_week]',
+          options_for_select([
+            [l(:label_sunday), 0],
+            [l(:label_monday), 1],
+            [l(:label_tuesday), 2],
+            [l(:label_wednesday), 3],
+            [l(:label_thursday), 4],
+            [l(:label_friday), 5],
+            [l(:label_saturday), 6]
+          ], @setting.day_of_week),
+          include_blank: true %>
+    </p>
+
+    <p id="day_of_month_field" style="<%= @setting.schedule_type == 'monthly' ? '' : 'display: none;' %>">
+      <label for="auto_leveling_setting_day_of_month"><%= l(:label_day_of_month) %></label>
+      <%= select_tag 'auto_leveling_setting[day_of_month]',
+          options_for_select((1..28).map { |d| [d.to_s, d] }, @setting.day_of_month),
+          include_blank: true %>
+    </p>
+
+    <p>
+      <%= check_box_tag 'auto_leveling_setting[notify_on_failure]', '1', @setting.notify_on_failure %>
+      <label for="auto_leveling_setting_notify_on_failure"><%= l(:label_notify_on_failure) %></label>
+    </p>
+  </div>
+
+  <fieldset class="collapsible collapsed">
+    <legend onclick="toggleFieldset(this)"><%= l(:label_filter_plural) %></legend>
+    <div style="display: none;">
+      <table class="list">
+        <tr>
+          <th><%= l(:field_fixed_version) %></th>
+          <td>
+            <%= select_tag 'auto_leveling_setting[filter_conditions][version_id]',
+                options_from_collection_for_select(@versions, :id, :name, @setting.filter_conditions&.dig('version_id')),
+                include_blank: l(:label_all) %>
+          </td>
+        </tr>
+        <tr>
+          <th><%= l(:field_tracker) %></th>
+          <td>
+            <%= select_tag 'auto_leveling_setting[filter_conditions][tracker_id]',
+                options_from_collection_for_select(@trackers, :id, :name, @setting.filter_conditions&.dig('tracker_id')),
+                include_blank: l(:label_all) %>
+          </td>
+        </tr>
+        <tr>
+          <th><%= l(:field_assigned_to) %></th>
+          <td>
+            <%= select_tag 'auto_leveling_setting[filter_conditions][assigned_to_id]',
+                options_from_collection_for_select(@assignees, :id, :name, @setting.filter_conditions&.dig('assigned_to_id')),
+                include_blank: l(:label_all) %>
+          </td>
+        </tr>
+      </table>
+    </div>
+  </fieldset>
+
+  <fieldset class="collapsible collapsed">
+    <legend onclick="toggleFieldset(this)"><%= l(:label_sort_keys) %></legend>
+    <div style="display: none;">
+      <table class="list">
+        <% 3.times do |i| %>
+          <tr>
+            <th><%= l(:label_sort_key_n, n: i + 1) %></th>
+            <td>
+              <%= select_tag "auto_leveling_setting[sort_keys][#{i}][key]",
+                  options_for_select([
+                    ['', ''],
+                    [l(:field_priority), 'priority'],
+                    [l(:field_work_order), 'work_order'],
+                    [l(:field_start_date), 'start_date'],
+                    [l(:field_due_date), 'due_date'],
+                    [l(:field_issue_id), 'issue_id'],
+                    [l(:field_assigned_to), 'assigned_to']
+                  ], @setting.sort_keys&.dig(i, 'key')) %>
+              <%= select_tag "auto_leveling_setting[sort_keys][#{i}][order]",
+                  options_for_select([
+                    [l(:label_ascending), 'asc'],
+                    [l(:label_descending), 'desc']
+                  ], @setting.sort_keys&.dig(i, 'order') || 'desc') %>
+            </td>
+          </tr>
+        <% end %>
+      </table>
+      <p class="info"><%= l(:text_default_sort_order) %></p>
+    </div>
+  </fieldset>
+
+  <p>
+    <%= submit_tag l(:button_save), class: 'btn btn-primary' %>
+    <%= link_to l(:button_cancel), project_gantt_leveling_index_path(@project), class: 'btn' %>
+  </p>
+<% end %>
+
+<div class="contextual">
+  <%= link_to l(:button_run_now),
+      run_now_project_auto_leveling_setting_path(@project),
+      method: :post,
+      class: 'icon icon-play',
+      data: { confirm: l(:text_confirm_run_now) } %>
+</div>
+
+<% if @logs.any? %>
+  <h3><%= l(:label_execution_history) %></h3>
+  <table class="list">
+    <thead>
+      <tr>
+        <th><%= l(:label_executed_at) %></th>
+        <th><%= l(:label_status) %></th>
+        <th><%= l(:label_issue_count) %></th>
+        <th><%= l(:field_description) %></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @logs.each do |log| %>
+        <tr class="<%= log.success ? 'success' : 'error' %>">
+          <td><%= format_time(log.executed_at) %></td>
+          <td><%= log.success ? l(:label_success) : l(:label_failure) %></td>
+          <td><%= log.issues_count %></td>
+          <td><%= log.message %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>
+
+<%= javascript_tag do %>
+  $(function() {
+    $('#schedule_type_select').on('change', function() {
+      var type = $(this).val();
+      $('#day_of_week_field').toggle(type === 'weekly');
+      $('#day_of_month_field').toggle(type === 'monthly');
+    });
+  });
+<% end %>

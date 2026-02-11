@@ -1,0 +1,57 @@
+<h2><%= l(:label_working_holiday_groups) %></h2>
+
+<div class="contextual">
+  <%= link_to l(:label_new_working_holiday_group), new_working_holiday_group_path, class: 'icon icon-add' %>
+  <%= link_to l(:label_export), export_working_holiday_groups_path, class: 'icon icon-download' %>
+</div>
+
+<table class="list">
+  <thead>
+    <tr>
+      <th><%= l(:field_name) %></th>
+      <th><%= l(:label_working_holiday_date) %></th>
+      <th><%= l(:label_assigned_to) %></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @groups.each do |group| %>
+      <tr class="<%= cycle('odd', 'even') %>">
+        <td>
+          <%= link_to group.name, working_holiday_group_path(group) %>
+          <% if group.general_group? %>
+            <span class="icon icon-lock" title="<%= l(:error_cannot_delete_general_group) %>"></span>
+          <% end %>
+        </td>
+        <td>
+          <%= group.working_holiday_dates.count %> <%= l(:label_working_holiday_date) %>
+        </td>
+        <td>
+          <%= group.users.count %> <%= l(:label_user) %>
+        </td>
+        <td class="buttons">
+          <%= link_to l(:button_edit), edit_working_holiday_group_path(group), class: 'icon icon-edit' %>
+          <%= link_to l(:label_working_holiday_date), dates_working_holiday_group_path(group), class: 'icon icon-calendar' %>
+          <%= link_to l(:label_assign_users), assign_users_working_holiday_group_path(group), class: 'icon icon-user' %>
+          <% unless group.general_group? %>
+            <%= link_to l(:button_delete), working_holiday_group_path(group), method: :delete, data: { confirm: l(:text_are_you_sure) }, class: 'icon icon-del' %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+
+<% if @groups.empty? %>
+  <p class="nodata"><%= l(:label_no_data) %></p>
+<% end %>
+
+<hr/>
+
+<h3><%= l(:label_import) %></h3>
+<%= form_tag import_working_holiday_groups_path, multipart: true do %>
+  <p>
+    <%= file_field_tag :file %>
+    <%= submit_tag l(:label_import), class: 'small' %>
+  </p>
+<% end %>

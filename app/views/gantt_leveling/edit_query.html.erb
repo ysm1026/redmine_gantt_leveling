@@ -1,0 +1,15 @@
+<h2><%= l(:label_query) %>: <%= @query.name %></h2>
+
+<%= form_tag(update_query_project_gantt_leveling_index_path(@project, query_id: @query.id), method: :patch, id: 'query-form') do %>
+  <%= render partial: 'query_form' %>
+
+  <p class="buttons">
+    <%= submit_tag l(:button_save) %>
+    <%= link_to l(:button_delete),
+        destroy_query_project_gantt_leveling_index_path(@project, query_id: @query.id),
+        method: :delete,
+        data: { confirm: l(:text_are_you_sure) },
+        class: 'icon icon-del' %>
+    <%= link_to l(:button_cancel), project_gantt_leveling_index_path(@project, query_id: @query.id), class: 'icon icon-cancel' %>
+  </p>
+<% end %>

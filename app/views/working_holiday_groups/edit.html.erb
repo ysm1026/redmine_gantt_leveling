@@ -1,0 +1,9 @@
+<h2><%= l(:label_edit_working_holiday_group) %></h2>
+
+<%= form_for @group, url: working_holiday_group_path(@group), method: :patch do |f| %>
+  <%= render partial: 'form', locals: { f: f } %>
+  <p>
+    <%= submit_tag l(:button_save) %>
+    <%= link_to l(:button_cancel), working_holiday_groups_path %>
+  </p>
+<% end %>

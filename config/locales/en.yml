@@ -1,0 +1,177 @@
+en:
+  # Menu labels
+  label_gantt_leveling: "Gantt Leveling"
+  label_working_holiday_groups: "Working Holiday Groups"
+
+  # Permission labels
+  permission_gantt_leveling: "Gantt chart leveling"
+  permission_manage_working_holiday_groups: "Manage working holiday groups"
+
+  # Action labels
+  label_preview: "Preview"
+  label_execute: "Execute"
+  label_undo: "Undo"
+  label_apply: "Apply"
+  label_cancel: "Cancel"
+
+  # Form labels
+  label_base_date: "Base Date"
+  label_sort_priority: "Sort Priority"
+  label_filter: "Filter"
+  label_version: "Version"
+  label_tracker: "Tracker"
+  label_assigned_to: "Assignee"
+  label_sort_key: "Sort Key"
+  label_sort_keys: "Sort Keys"
+  label_sort_key_n: "Sort Key %{n}"
+  label_sort_order: "Sort Order"
+  label_ascending: "Ascending"
+  label_descending: "Descending"
+  field_base_date: "Base Date"
+  field_issue_id: "Issue ID"
+  text_default_sort_order: "Default: Work Order (desc) → Priority (desc) → Issue ID (asc)"
+  text_gantt_leveling_description: "Automatically adjust issue start dates and due dates based on dependencies and estimated hours."
+  text_confirm_leveling: "Execute leveling? Issue dates will be modified."
+  text_confirm_undo: "Undo leveling? Issue dates will be restored to previous values."
+
+  # Sort keys
+  label_sort_key_priority: "Priority"
+  label_sort_key_work_order: "Work Order"
+  label_sort_key_start_date: "Start Date"
+  label_sort_key_due_date: "Due Date"
+  label_sort_key_issue_id: "Issue ID"
+  label_sort_key_assigned_to: "Assignee"
+
+  # Working holiday group labels
+  label_working_holiday_date: "Working Holiday Date"
+  label_working_holiday_group: "Working Holiday Group"
+  label_general_group: "General"
+  label_new_working_holiday_group: "New Working Holiday Group"
+  label_edit_working_holiday_group: "Edit Working Holiday Group"
+  label_add_date: "Add Date"
+  label_assign_users: "Assign Users"
+  label_memo: "Memo"
+  label_export: "Export"
+  label_import: "Import"
+
+  # Preview labels
+  label_issue: "Issue"
+  label_old_start_date: "Old Start Date"
+  label_new_start_date: "New Start Date"
+  label_old_due_date: "Old Due Date"
+  label_new_due_date: "New Due Date"
+  label_changes: "Changes"
+  label_no_changes: "No changes"
+
+  # History labels
+  label_leveling_history: "Leveling History"
+  label_executed_at: "Executed At"
+  label_executed_by: "Executed By"
+  label_issue_count: "Issue Count"
+
+  # Auto leveling labels
+  label_auto_leveling: "Auto Leveling"
+  label_auto_leveling_settings: "Auto Leveling Settings"
+  label_enabled: "Enabled"
+  label_disabled: "Disabled"
+  label_schedule_type: "Schedule"
+  label_daily: "Daily"
+  label_weekly: "Weekly"
+  label_monthly: "Monthly"
+  label_execution_time: "Execution Time"
+  label_day_of_week: "Day of Week"
+  label_day_of_month: "Day of Month"
+  label_notify_on_failure: "Notify on Failure"
+  label_execution_history: "Execution History"
+  label_status: "Status"
+  label_success: "Success"
+  label_failure: "Failed"
+  label_not_configured: "Not Configured"
+  label_sunday: "Sunday"
+  label_monday: "Monday"
+  label_tuesday: "Tuesday"
+  label_wednesday: "Wednesday"
+  label_thursday: "Thursday"
+  label_friday: "Friday"
+  label_saturday: "Saturday"
+  field_schedule_type: "Schedule Type"
+  button_run_now: "Run Now"
+  text_confirm_run_now: "Execute leveling now?"
+  notice_auto_leveling_settings_saved: "Auto leveling settings saved."
+  label_schedule_daily: "Daily at %{time}"
+  label_schedule_weekly: "Every %{day} at %{time}"
+  label_schedule_monthly: "On day %{day} of each month at %{time}"
+
+  # Success messages
+  notice_leveling_completed: "Leveling completed. %{count} issues updated."
+  notice_leveling_successful: "Leveling completed. %{count} issues updated."
+  notice_leveling_undone: "Leveling undone. %{count} issues restored."
+  notice_undo_successful: "Leveling undone. %{count} issues restored."
+  notice_no_changes: "No issues to change."
+  notice_working_holiday_group_created: "Working holiday group was successfully created."
+  notice_working_holiday_group_updated: "Working holiday group was successfully updated."
+  notice_working_holiday_group_deleted: "Working holiday group was successfully deleted."
+  notice_working_holiday_date_added: "Working holiday date was added."
+  notice_working_holiday_date_removed: "Working holiday date was removed."
+  notice_users_assigned: "Users were assigned."
+  notice_import_successful: "Import completed successfully."
+
+  # Error messages
+  notice_leveling_failed: "Leveling failed: %{error}"
+  error_leveling_failed: "Leveling failed: %{message}"
+  error_leveling_failed_generic: "Leveling failed."
+  error_undo_failed: "Undo failed: %{message}"
+  error_cyclic_dependency: "Cyclic dependency detected. Please check issue relations."
+  error_no_issues_found: "No issues found for leveling."
+  error_past_base_date: "Base date must be today or later."
+  error_cannot_delete_general_group: "General group cannot be deleted."
+  error_group_name_taken: "This group name is already taken."
+  error_invalid_date: "Invalid date."
+  error_no_history: "No history available to undo."
+  warning_no_history_to_undo: "No history available to undo."
+
+  # Field names
+  field_work_order: "Work Order"
+
+  # Work order bulk edit
+  label_work_order_bulk_edit: "Bulk Edit Work Order"
+  text_work_order_description: "Edit work order values for multiple issues at once. Issues with higher work order values are processed first."
+  label_bulk_set: "Bulk Set"
+  label_set_work_order_to_selected: "Set work order for selected issues"
+  button_auto_number: "Auto Number"
+  text_auto_number_info: "Automatically assign work order values in increments of 10 to selected issues"
+  notice_work_orders_updated: "Work order updated for %{count} issues."
+  error_work_orders_update_failed: "Failed to update work orders: %{message}"
+
+  # Buttons
+  button_preview: "Preview"
+  button_execute: "Execute Leveling"
+  button_undo: "Undo"
+  button_apply: "Apply"
+  button_cancel: "Cancel"
+
+  # Project module
+  project_module_gantt_leveling: "Gantt Leveling"
+
+  # Default labels
+  label_default_today: "Default: Today"
+
+  # Filter operator labels
+  label_all: "all"
+
+  # Gantt chart labels
+  label_zoom_in: "Zoom In"
+  label_zoom_out: "Zoom Out"
+  label_months_from: "months from"
+  text_zoom_in: "Zoom In"
+  text_zoom_out: "Zoom Out"
+
+  # Leveling settings labels
+  label_leveling_settings: "Leveling Settings"
+
+  # Query edit labels
+  label_gantt_display_settings: "Gantt Display Settings"
+  label_zoom: "Zoom"
+  label_zoom_minimal: "Minimal"
+  label_zoom_detailed: "Detailed"
+  label_months: "Display Months"

@@ -1,0 +1,10 @@
+<h2><%= l(:label_query_new) %></h2>
+
+<%= form_tag(create_query_project_gantt_leveling_index_path(@project), method: :post, id: 'query-form') do %>
+  <%= render partial: 'query_form' %>
+
+  <p class="buttons">
+    <%= submit_tag l(:button_save) %>
+    <%= link_to l(:button_cancel), project_gantt_leveling_index_path(@project), class: 'icon icon-cancel' %>
+  </p>
+<% end %>

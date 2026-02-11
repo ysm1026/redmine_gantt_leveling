@@ -1,0 +1,1671 @@
+<h2><%= @query.new_record? ? l(:label_gantt_leveling) : @query.name %></h2>
+<%= @query.persisted? && @query.description.present? ? content_tag('p', @query.description, class: 'subtitle') : '' %>
+
+<%= form_tag(project_gantt_leveling_index_path(@project), method: :get, id: 'query_form') do %>
+<%= hidden_field_tag 'set_filter', '1' %>
+<%= hidden_field_tag 'gantt_leveling', '1' %>
+
+<div id="query_form_with_buttons" class="hide-when-print">
+<div id="query_form_content">
+  <fieldset id="filters" class="collapsible <%= @query.new_record? ? '' : 'collapsed' %>">
+    <legend onclick="toggleFieldset(this);" class="icon icon-<%= @query.new_record? ? 'expanded' : 'collapsed' %>">
+      <%= sprite_icon(@query.new_record? ? 'angle-down' : 'angle-right') %>
+      <%= l(:label_filter_plural) %>
+    </legend>
+    <div style="<%= @query.new_record? ? '' : 'display: none;' %>">
+      <%= render partial: 'queries/filters', locals: { query: @query } %>
+    </div>
+  </fieldset>
+
+  <fieldset id="options" class="collapsible collapsed">
+    <legend onclick="toggleFieldset(this);" class="icon icon-collapsed">
+      <%= sprite_icon('angle-right') %>
+      <%= l(:label_options) %>
+    </legend>
+    <div style="display: none;">
+      <fieldset>
+        <legend><%= l(:field_column_names) %></legend>
+        <div id="list-definition">
+          <div>
+            <label for="draw_selected_columns">
+              <%= check_box 'query', 'draw_selected_columns', id: 'draw_selected_columns', 'data-enables' => '#list-definition .query-columns select, #list-definition .query-columns input' %>
+              <%= l(:label_display) %>
+            </label>
+          </div>
+          <div>
+            <%= render_query_columns_selection(@query) %>
+          </div>
+        </div>
+      </fieldset>
+    </div>
+  </fieldset>
+
+  <fieldset id="leveling-settings" class="collapsible collapsed">
+    <legend onclick="toggleFieldset(this);" class="icon icon-collapsed">
+      <%= sprite_icon('angle-right') %>
+      <%= l(:label_leveling_settings) %>
+    </legend>
+    <div style="display: none;">
+      <fieldset>
+        <legend><%= l(:field_base_date) %></legend>
+        <p>
+          <%= date_field_tag :base_date, @base_date, min: Date.today.to_s, id: 'base_date_field', class: 'value' %>
+          <span class="info">(<%= l(:label_default_today) %>)</span>
+        </p>
+      </fieldset>
+      <fieldset>
+        <legend><%= l(:label_sort_keys) %></legend>
+        <table class="sort-keys-table">
+          <% 3.times do |i| %>
+            <tr>
+              <td class="field"><%= l(:label_sort_key_n, n: i + 1) %></td>
+              <td class="values">
+                <%= select_tag "sort_keys[#{i}][key]",
+                    options_for_select([
+                      ['', ''],
+                      [l(:field_priority), 'priority'],
+                      [l(:field_work_order), 'work_order'],
+                      [l(:field_start_date), 'start_date'],
+                      [l(:field_due_date), 'due_date'],
+                      [l(:field_issue_id), 'issue_id'],
+                      [l(:field_assigned_to), 'assigned_to']
+                    ], @sort_keys&.dig(i, :key)) %>
+                <%= select_tag "sort_keys[#{i}][order]",
+                    options_for_select([
+                      [l(:label_ascending), 'asc'],
+                      [l(:label_descending), 'desc']
+                    ], @sort_keys&.dig(i, :order) || 'desc') %>
+              </td>
+            </tr>
+          <% end %>
+        </table>
+        <p class="info"><%= l(:text_default_sort_order) %></p>
+      </fieldset>
+    </div>
+  </fieldset>
+</div>
+
+<!-- Gantt Chart Controls - match Redmine's contextual style -->
+<p class="contextual">
+  <span>
+    <% if (@zoom_level || 4) < 4 %>
+      <%= link_to sprite_icon('zoom-in', l(:text_zoom_in)), request.query_parameters.merge(zoom: (@zoom_level || 4) + 1), class: 'icon icon-zoom-in', id: 'zoom-in-link' %>
+    <% else %>
+      <span class="icon icon-zoom-in"><%= sprite_icon('zoom-in', l(:text_zoom_in)) %></span>
+    <% end %>
+    <% if (@zoom_level || 4) > 1 %>
+      <%= link_to sprite_icon('zoom-out', l(:text_zoom_out)), request.query_parameters.merge(zoom: (@zoom_level || 4) - 1), class: 'icon icon-zoom-out', id: 'zoom-out-link' %>
+    <% else %>
+      <span class="icon icon-zoom-out"><%= sprite_icon('zoom-out', l(:text_zoom_out)) %></span>
+    <% end %>
+  </span>
+  <span>
+    <%
+      gantt_month = @gantt_month_from || Date.today.month
+      gantt_year = @gantt_year_from || Date.today.year
+      # Previous month link - show month name (and year if December)
+      prev_year, prev_month_num = if gantt_month == 1
+                                    [gantt_year - 1, 12]
+                                  else
+                                    [gantt_year, gantt_month - 1]
+                                  end
+      prev_name = if prev_month_num == 12
+                    "#{l('date.month_names')[prev_month_num]} #{prev_year}"
+                  else
+                    l('date.month_names')[prev_month_num]
+                  end
+
+      # Next month link - show month name (and year if January)
+      next_year, next_month_num = if gantt_month == 12
+                                    [gantt_year + 1, 1]
+                                  else
+                                    [gantt_year, gantt_month + 1]
+                                  end
+      next_name = if next_month_num == 1
+                    "#{l('date.month_names')[next_month_num]} #{next_year}"
+                  else
+                    l('date.month_names')[next_month_num]
+                  end
+    %>
+    <%= link_to "« #{prev_name}".html_safe, request.query_parameters.merge(year: prev_year, month: prev_month_num) %> |
+    <%= link_to "#{next_name} »".html_safe, request.query_parameters.merge(year: next_year, month: next_month_num) %>
+  </span>
+</p>
+
+<p class="buttons">
+  <%= number_field_tag 'months', (@gantt_months || 6), min: 1, max: 24, autocomplete: false, style: 'width: 50px;' %>
+  <%= l(:label_months_from) %>
+  <%= select_month(@gantt_month_from || Date.today.month, prefix: "month", discard_type: true) %>
+  <%= select_year(@gantt_year_from || Date.today.year, prefix: "year", discard_type: true, start_year: Date.today.year - 2, end_year: Date.today.year + 2) %>
+  <%= hidden_field_tag 'zoom', @zoom_level %>
+
+  <%= link_to_function sprite_icon('checked', l(:button_apply)), '$("#query_form").submit()', class: 'icon icon-checked' %>
+  <%= link_to sprite_icon('reload', l(:button_clear)), { project_id: @project, set_filter: 1 }, class: 'icon icon-reload' %>
+  <% if @query.new_record? && User.current.allowed_to?(:gantt_leveling, @project) %>
+    <%= link_to_function sprite_icon('save', l(:button_save_object, object_name: l(:label_query)).capitalize),
+                         "redirectToNewQuery();",
+                         class: 'icon icon-save' %>
+  <% elsif !@query.new_record? && @query.editable_by?(User.current) %>
+    <%= link_to sprite_icon('edit', l(:button_edit)), edit_query_project_gantt_leveling_index_path(@project, query_id: @query.id), class: 'icon icon-edit' %>
+  <% end %>
+  <a href="#" id="preview-button" class="icon icon-search"><%= sprite_icon('search') %> <%= l(:button_preview) %></a>
+  <a href="#" id="execute-button" class="icon icon-stats" style="display: none;"><%= sprite_icon('stats') %> <%= l(:button_execute) %></a>
+</p>
+</div>
+<% end %>
+
+<% if @issues.any? %>
+  <%
+    # Calculate date range for gantt chart - use controller parameters like Redmine
+    gantt_months = @gantt_months || 6
+    gantt_month_from = @gantt_month_from || Date.today.month
+    gantt_year_from = @gantt_year_from || Date.today.year
+    gantt_date_from = Date.new(gantt_year_from, gantt_month_from, 1)
+    gantt_date_to = (gantt_date_from >> gantt_months) - 1
+
+    # Calculate zoom and dimensions - match Redmine
+    # Default to zoom level 4 (most detailed view like Redmine's screenshot)
+    zoom_level = @zoom_level || 4
+    zoom = 1
+    zoom_level.times { zoom = zoom * 2 }
+
+    subject_width = 330
+    header_height = 18
+
+    headers_height = header_height
+    show_weeks = zoom_level > 1
+    show_days = zoom_level > 2
+    show_day_num = zoom_level > 3
+
+    if show_weeks
+      headers_height = 2 * header_height
+      if show_days
+        headers_height = 3 * header_height
+        if show_day_num
+          headers_height = 4 * header_height
+        end
+      end
+    end
+
+    g_width = ((gantt_date_to - gantt_date_from + 1) * zoom).to_i
+    g_height = [(16 * (@issues.count + 6)) + 150, 206].max
+    t_height = g_height + headers_height
+  %>
+
+  <%
+    # Total rows = 1 (project row) + issues count
+    total_rows = 1 + @issues.count
+    g_height = [(16 * (total_rows + 6)) + 150, 206].max
+    t_height = g_height + headers_height
+  %>
+
+  <%
+    # Get selected columns for display (excluding unavailable ones for Gantt)
+    # Also exclude :id because issue ID is already shown in the subject column
+    unavailable_columns = [:id, :done_ratio, :description, :last_notes]
+    selected_columns = @query.draw_selected_columns ? @query.columns.reject { |c| unavailable_columns.include?(c.name) } : []
+  %>
+
+  <!-- Gantt Chart Display - match Redmine's structure exactly -->
+  <table class="gantt-table" id="gantt-main" style="border-collapse:collapse;">
+    <tr>
+      <td style="width:<%= @query.draw_selected_columns ? subject_width + 1 : subject_width + 2 %>px;vertical-align:top;padding:0;" class="gantt_subjects_column">
+        <div style="position:relative;height:<%= t_height + 24 %>px;width:<%= subject_width + 1 %>px;" class="gantt_subjects_container <%= 'draw_selected_columns' if @query.draw_selected_columns %>">
+          <%# Header background - same height as right side headers %>
+          <div style="width:<%= subject_width + 1 %>px;height:<%= headers_height %>px;background:#eee;" class="gantt_hdr"></div>
+          <%# Full height overlay for border - positioned absolutely to not affect flow %>
+          <div style="position:absolute;top:0;left:0;z-index:1;width:<%= subject_width + 1 %>px;height:<%= t_height %>px;overflow:hidden;" class="gantt_hdr"></div>
+
+          <!-- Subjects area -->
+          <div class="gantt_subjects">
+            <!-- Project row -->
+            <div style="position:absolute;top:<%= headers_height %>px;left:0;width:<%= subject_width %>px;height:16px;line-height:16px;padding-left:4px;white-space:nowrap;overflow:hidden;" class="gantt-project-row" id="gantt-project-row"><span class="icon icon-expanded expander"><%= sprite_icon('angle-down') %></span><%= sprite_icon('projects') %><%= link_to @project.name, project_path(@project) %></div>
+
+            <!-- Subject list (issues indented under project with hierarchy) -->
+            <div id="gantt-issues-container">
+            <% @issues.each_with_index do |issue, index| %>
+              <%
+                # 階層レベルを取得（0 = ルート）
+                level = @issue_levels[issue.id] || 0
+
+                # 子チケットがあるか確認
+                has_children = @issues.any? { |i| i.parent_id == issue.id }
+
+                # インデント計算（標準Redmineガントチャートと同じ方式）
+                # base: 4px, increment: 20px/level
+                # チケットはプロジェクトの子として描画される（+20px）
+                # 子なしアイテムは+18px（展開アイコン分のスペースを確保）
+                indent = 24 + (level * 20)  # 4 (base) + 20 (project level)
+                indent += 18 unless has_children
+
+                # Build CSS classes like Redmine does
+                css_classes = +''
+                css_classes << ' issue-overdue' if issue.overdue?
+                css_classes << ' issue-behind-schedule' if issue.behind_schedule?
+                css_classes << ' icon icon-issue' unless issue.assigned_to
+                css_classes << ' issue-closed' if issue.closed?
+              %>
+              <div style="position:absolute;top:<%= headers_height + (index + 1) * 16 %>px;left:<%= indent %>px;width:<%= subject_width - indent %>px;height:16px;line-height:16px;white-space:nowrap;overflow:hidden;" data-issue-id="<%= issue.id %>" data-level="<%= level %>" data-has-children="<%= has_children %>" class="gantt-issue-row<%= ' open' if has_children %>"><% if has_children %><span class="icon icon-expanded expander" data-issue-id="<%= issue.id %>"><%= sprite_icon('angle-down') %></span><% end %><span class="<%= css_classes.strip %>"><% unless issue.assigned_to %><%= sprite_icon('issue') %><% end %><% if issue.assigned_to %><%= avatar(issue.assigned_to, :size => "13", :class => "icon-avatar") %><% end %><%= link_to_issue(issue) %></span></div>
+            <% end %>
+            </div>
+          </div>
+        </div>
+      </td>
+      <%# Selected columns display %>
+      <% selected_columns.each_with_index do |column, col_index| %>
+        <%
+          column_name = column.name.to_s.tr('.', '_')
+          is_last_column = (col_index == selected_columns.length - 1)
+        %>
+        <td class="gantt_<%= column_name %>_column gantt_selected_column <%= 'last_gantt_selected_column' if is_last_column %>" id="<%= column_name %>" style="vertical-align:top;padding:0;">
+          <div style="position:relative;height:<%= t_height + 24 %>px;" class="gantt_<%= column_name %>_container gantt_selected_column_container">
+            <%# Full height border %>
+            <div style="height:<%= t_height %>px;overflow:hidden;" class="gantt_hdr"></div>
+            <%# Header with column name %>
+            <div style="position:absolute;top:0;height:<%= headers_height %>px;width:100%;background:#eee;" class="gantt_hdr">
+              <p class="gantt_hdr_selected_column_name" style="margin:0;padding:2px 4px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><%= column.caption %></p>
+            </div>
+            <%# Column content %>
+            <div class="gantt_<%= column_name %> gantt_selected_column_content">
+              <%# Project row (empty) %>
+              <div style="position:absolute;top:<%= headers_height %>px;left:0;width:100%;height:16px;line-height:16px;padding-left:4px;white-space:nowrap;overflow:hidden;" class="gantt-project-column-row">&nbsp;</div>
+              <%# Issue column values %>
+              <% @issues.each_with_index do |issue, index| %>
+                <div style="position:absolute;top:<%= headers_height + (index + 1) * 16 %>px;left:0;width:100%;height:16px;line-height:16px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;" class="issue_<%= column_name %>" id="<%= column_name %>_issue_<%= issue.id %>">
+                  <%= column_content(column, issue) %>
+                </div>
+              <% end %>
+            </div>
+          </div>
+        </td>
+      <% end %>
+      <td style="vertical-align:top;padding:0;">
+        <div style="position:relative;height:<%= t_height + 24 %>px;overflow-x:auto;overflow-y:hidden;" id="gantt_area">
+          <%# Month headers %>
+          <%
+            month_f = gantt_date_from
+            left = 0
+            height = show_weeks ? header_height : header_height + g_height
+          %>
+          <% gantt_months.times do %>
+            <%
+              width = (((month_f >> 1) - month_f) * zoom - 1).to_i
+            %>
+            <div class="gantt_hdr" style="left:<%= left %>px;width:<%= width %>px;height:<%= height %>px;">
+              <%= link_to "#{month_f.year}-#{month_f.month}", '#', title: "#{l("date.month_names")[month_f.month]} #{month_f.year}" %>
+            </div>
+            <%
+              left = left + width + 1
+              month_f = month_f >> 1
+            %>
+          <% end %>
+
+          <%# Week headers %>
+          <% if show_weeks %>
+            <%
+              left = 0
+              height = show_days ? header_height - 1 : header_height - 1 + g_height
+              week_f = gantt_date_from
+            %>
+            <% if gantt_date_from.cwday != 1 %>
+              <%
+                # find next monday after date_from
+                width = (7 - gantt_date_from.cwday + 1) * zoom - 1
+              %>
+              <div class="gantt_hdr" style="left:<%= left %>px;top:<%= header_height %>px;width:<%= width %>px;height:<%= height %>px;">&nbsp;</div>
+              <%
+                left = left + width + 1
+                week_f = gantt_date_from + (7 - gantt_date_from.cwday + 1)
+              %>
+            <% end %>
+            <% while week_f <= gantt_date_to %>
+              <%
+                width = ((week_f + 6 <= gantt_date_to) ? 7 * zoom - 1 : (gantt_date_to - week_f + 1) * zoom - 1).to_i
+              %>
+              <div class="gantt_hdr" style="left:<%= left %>px;top:<%= header_height %>px;width:<%= width %>px;height:<%= height %>px;">
+                <small><%= week_f.cweek if width >= 16 %></small>
+              </div>
+              <%
+                left = left + width + 1
+                week_f = week_f + 7
+              %>
+            <% end %>
+          <% end %>
+
+          <%# Day number headers (row 3) %>
+          <% if show_day_num %>
+            <%
+              left = 0
+              general_holidays_set = @general_holidays.to_set
+            %>
+            <% (gantt_date_from..gantt_date_to).each do |day_num| %>
+              <%
+                width = zoom - 1
+                is_nwday = [6, 7].include?(day_num.cwday)
+                is_general_holiday = general_holidays_set.include?(day_num.to_s)
+                clss = "gantt_hdr" + ((is_nwday || is_general_holiday) ? " nwday" : "")
+              %>
+              <div class="<%= clss %>" style="left:<%= left %>px;top:<%= header_height * 2 %>px;width:<%= width %>px;height:<%= header_height - 1 %>px;font-size:0.7em;line-height:<%= header_height - 1 %>px;">
+                <%= day_num.day %>
+              </div>
+              <% left = left + width + 1 %>
+            <% end %>
+          <% end %>
+
+          <%# Day letter headers (row 4) %>
+          <% if show_days %>
+            <%
+              left = 0
+              top = show_day_num ? header_height * 3 : header_height * 2
+              day_letters = %w[月 火 水 木 金 土 日]
+              general_holidays_set ||= @general_holidays.to_set
+            %>
+            <% (gantt_date_from..gantt_date_to).each do |g_date| %>
+              <%
+                width = zoom - 1
+                # cwday: 1=Monday, 7=Sunday
+                is_nwday = [6, 7].include?(g_date.cwday)
+                is_general_holiday = general_holidays_set.include?(g_date.to_s)
+                clss = "gantt_hdr" + ((is_nwday || is_general_holiday) ? " nwday" : "")
+                letter = day_letters[g_date.cwday - 1]
+              %>
+              <div class="<%= clss %>" style="left:<%= left %>px;top:<%= top %>px;width:<%= width %>px;height:<%= header_height - 1 %>px;font-size:0.7em;line-height:<%= header_height - 1 %>px;">
+                <%= letter %>
+              </div>
+              <% left = left + width + 1 %>
+            <% end %>
+          <% end %>
+
+          <%# Vertical grid lines and non-working day backgrounds %>
+          <%
+            left = 0
+            general_holidays_set ||= @general_holidays.to_set
+          %>
+          <% (gantt_date_from..gantt_date_to).each do |g_date| %>
+            <%
+              is_nwday = [6, 7].include?(g_date.cwday)
+              is_general_holiday = general_holidays_set.include?(g_date.to_s)
+              is_non_working = is_nwday || is_general_holiday
+              line_color = is_non_working ? "#d0d0d0" : "#e8e8e8"
+            %>
+            <% if is_non_working %>
+              <div style="position:absolute;left:<%= left %>px;top:<%= headers_height %>px;width:<%= zoom %>px;height:<%= g_height %>px;background-color:#f1f1f1;"></div>
+            <% end %>
+            <div style="position:absolute;left:<%= left %>px;top:<%= headers_height %>px;width:0;height:<%= g_height %>px;border-left:1px solid <%= line_color %>;"></div>
+            <% left = left + zoom %>
+          <% end %>
+
+          <%# Task lines %>
+          <% @issues.each_with_index do |issue, index| %>
+            <%# 開始日・期日がnilでもバーグループは生成（プレビュー更新のため） %>
+            <%
+              done_ratio = issue.done_ratio || 0
+              estimated_hours = issue.estimated_hours || 0
+              i_top = headers_height + (index + 1) * 16 + 4  # +1 for project row
+              label_top = headers_height + (index + 1) * 16
+              status_name = issue.status.name
+            %>
+            <% if issue.start_date && issue.due_date %>
+              <%
+                i_start = issue.start_date
+                i_end = issue.due_date
+
+                # 現状版: 基準日考慮のバー表示（プレビュー版と同じルール）
+                # ラベル位置は後で計算（終了見込み日を考慮）
+              %>
+
+              <%# 新仕様: シンプルな2色表示
+                  - 緑バー: 進捗工数分（1day未満は表示なし）
+                  - 未消化バー: 本日>期日なら赤、それ以外はグレー
+                  ※青バー（前倒し進捗）は削除
+              %>
+              <%
+                # 本日を使って遅延判定
+                today = Date.today
+                is_delayed = today > i_end
+
+                # 工数ベースの計算
+                progress_end_date = nil
+
+                if estimated_hours > 0
+                  total_effort_days = estimated_hours / 8.0
+
+                  # 進捗日数（小数点）と進捗日数（整数）
+                  progress_effort_days = total_effort_days * (done_ratio / 100.0)
+                  progress_days_int = progress_effort_days.floor
+
+                  # 現在の進捗日 = 開始日 + 進捗日数 - 1
+                  # ※1day未満（progress_days_int = 0）は緑バーを表示しない
+                  if done_ratio > 0 && progress_days_int > 0
+                    progress_end_date = i_start + progress_days_int - 1
+                  end
+                end
+
+                # ラベル位置の計算（期日を基準）
+                label_end_date = i_end
+              %>
+
+              <%# 各チケットのバーをグループ化（プレビュー時の更新用） %>
+              <div class="gantt-issue-bars" data-issue-id="<%= issue.id %>" data-start-date="<%= i_start %>" data-due-date="<%= i_end %>" data-done-ratio="<%= done_ratio %>" data-estimated-hours="<%= estimated_hours %>">
+
+              <%# 1. 緑バー: 進捗がある場合（progress_days_int > 0） %>
+              <% if progress_end_date %>
+                <%
+                  # 未消化バーがあるかどうかを事前判定
+                  has_remaining_bar = (progress_end_date + 1) <= i_end
+
+                  green_start = [i_start, gantt_date_from].max
+                  green_end = [progress_end_date, gantt_date_to].min
+                  if green_start <= green_end
+                    green_left = ((green_start - gantt_date_from) * zoom).to_i
+                    # 後続バーがある場合は-2を適用しない（連続表示のため）
+                    green_width = ((green_end - green_start + 1) * zoom - (has_remaining_bar ? 0 : 2)).to_i
+                  else
+                    green_width = 0
+                  end
+                %>
+                <% if green_width > 0 %>
+                  <div class="task task_done" style="left:<%= green_left %>px;top:<%= i_top %>px;width:<%= green_width %>px;" title="<%= issue.subject %>&#10;<%= issue.assigned_to&.name || l(:label_not_assigned) %>"></div>
+                <% end %>
+              <% end %>
+
+              <%# 2. 未消化バー: 本日>期日なら赤、それ以外はグレー %>
+              <%
+                if progress_end_date
+                  remaining_start_date = progress_end_date + 1
+                else
+                  remaining_start_date = i_start
+                end
+                remaining_end_date = i_end
+
+                if remaining_start_date <= remaining_end_date
+                  remaining_start = [remaining_start_date, gantt_date_from].max
+                  remaining_end = [remaining_end_date, gantt_date_to].min
+                  if remaining_start <= remaining_end
+                    remaining_left = ((remaining_start - gantt_date_from) * zoom).to_i
+                    # 最後のバーなので-2を適用（バー間余白）
+                    remaining_width = ((remaining_end - remaining_start + 1) * zoom - 2).to_i
+                  else
+                    remaining_width = 0
+                  end
+                else
+                  remaining_width = 0
+                end
+              %>
+              <% if remaining_width > 0 %>
+                <% if is_delayed %>
+                  <%# 本日>期日: 遅延なので赤バー %>
+                  <% delay_days = (today - i_end).to_i %>
+                  <div class="task task_late" style="left:<%= remaining_left %>px;top:<%= i_top %>px;width:<%= remaining_width %>px;" title="<%= issue.subject %>&#10;<%= issue.assigned_to&.name || l(:label_not_assigned) %>"></div>
+                <% else %>
+                  <%# 通常: グレーバー %>
+                  <div class="task task_todo" style="left:<%= remaining_left %>px;top:<%= i_top %>px;width:<%= remaining_width %>px;" title="<%= issue.subject %>&#10;<%= issue.assigned_to&.name || l(:label_not_assigned) %>"></div>
+                <% end %>
+              <% end %>
+
+              <%# Label (status and progress) %>
+              <%
+                # ラベル位置の計算（終了見込み日を考慮）
+                label_end = label_end_date || i_end
+                label_left = (([label_end, gantt_date_to].min - gantt_date_from + 1) * zoom + 5).to_i
+              %>
+              <div class="task label" style="left:<%= label_left %>px;top:<%= label_top %>px;"><%= status_name %> <%= done_ratio %>%</div>
+              </div><%# .gantt-issue-bars を閉じる %>
+            <% else %>
+              <%# 開始日・期日がnilの場合: 空のバーグループを生成（プレビュー更新用） %>
+              <div class="gantt-issue-bars" data-issue-id="<%= issue.id %>" data-start-date="" data-due-date="" data-done-ratio="<%= done_ratio %>" data-estimated-hours="<%= estimated_hours %>">
+                <%# ラベルのみ表示（バーは表示しない） %>
+                <div class="task label" style="left:5px;top:<%= label_top %>px;"><%= status_name %> <%= done_ratio %>%</div>
+              </div>
+            <% end %>
+          <% end %>
+
+          <%# Today line %>
+          <% if Date.today >= gantt_date_from && Date.today <= gantt_date_to %>
+            <%
+              today_left = (((Date.today - gantt_date_from + 1) * zoom).floor - 1).to_i
+            %>
+            <div id="today_line" style="position:absolute;height:<%= g_height %>px;top:<%= headers_height + 1 %>px;left:<%= today_left %>px;width:10px;border-left:1px dashed red;">&nbsp;</div>
+          <% end %>
+
+          <%# Dependency lines (SVG) %>
+          <%
+            # Build issue index map for quick lookup
+            issue_index_map = {}
+            @issues.each_with_index { |issue, idx| issue_index_map[issue.id] = idx }
+
+            # Collect dependency lines
+            dependency_lines = []
+            @issues.each_with_index do |issue, index|
+              # Get issues that this issue follows (predecessors)
+              issue.relations_to.each do |relation|
+                next unless relation.relation_type == IssueRelation::TYPE_PRECEDES
+                predecessor_id = relation.issue_from_id
+                predecessor_index = issue_index_map[predecessor_id]
+                next unless predecessor_index # predecessor not in current view
+
+                predecessor = @issues[predecessor_index]
+                next unless predecessor.due_date && issue.start_date
+
+                # Calculate line coordinates
+                # From: end of predecessor bar
+                # To: start of current issue bar
+                pred_end_date = predecessor.due_date
+                issue_start_date = issue.start_date
+
+                next if pred_end_date < gantt_date_from || issue_start_date > gantt_date_to
+
+                from_x = ((pred_end_date - gantt_date_from + 1) * zoom).to_i
+                from_y = headers_height + (predecessor_index + 1) * 16 + 8  # +1 for project row
+
+                to_x = ((issue_start_date - gantt_date_from) * zoom).to_i
+                to_y = headers_height + (index + 1) * 16 + 8  # +1 for project row
+
+                dependency_lines << { from_x: from_x, from_y: from_y, to_x: to_x, to_y: to_y }
+              end
+            end
+          %>
+          <% if dependency_lines.any? %>
+            <svg class="gantt-svg" style="width:<%= g_width %>px;height:<%= t_height %>px;">
+              <defs>
+                <marker id="arrowhead" markerWidth="6" markerHeight="4" refX="6" refY="2" orient="auto">
+                  <polygon points="0 0, 6 2, 0 4" fill="#628db6" />
+                </marker>
+              </defs>
+              <% dependency_lines.each do |line| %>
+                <%
+                  # Draw polyline: horizontal from predecessor end, then vertical, then horizontal to successor start
+                  mid_x = line[:from_x] + 4
+                  path = "M#{line[:from_x]},#{line[:from_y]} L#{mid_x},#{line[:from_y]} L#{mid_x},#{line[:to_y]} L#{line[:to_x]},#{line[:to_y]}"
+                %>
+                <path d="<%= path %>" stroke="#628db6" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)" />
+              <% end %>
+            </svg>
+          <% end %>
+        </div>
+      </td>
+    </tr>
+  </table>
+
+  <p><%= l(:label_issue_plural) %> (<%= @issues.count %>)</p>
+
+  <div id="preview-area" style="display: none;">
+    <h3><%= l(:label_preview) %></h3>
+    <div id="preview-gantt-container"></div>
+  </div>
+
+  <div class="contextual">
+    <% history = LevelingHistory.for_project(@project).recent.first %>
+    <% if history %>
+      <a href="#" id="undo-button" class="icon icon-reload"><%= sprite_icon('reload') %> <%= l(:button_undo) %></a>
+    <% end %>
+  </div>
+<% else %>
+  <p class="nodata"><%= l(:label_no_data) %></p>
+<% end %>
+
+<%= javascript_tag do %>
+  $(function() {
+    var previewUrl = '<%= preview_project_gantt_leveling_index_path(@project) %>';
+    var executeUrl = '<%= execute_project_gantt_leveling_index_path(@project) %>';
+    var undoUrl = '<%= undo_project_gantt_leveling_index_path(@project) %>';
+
+    // Cache for preview results using sessionStorage (to persist across zoom changes)
+    var storageKey = 'ganttLevelingPreview_<%= @project.id %>';
+    var filterStorageKey = 'ganttLevelingFilters_<%= @project.id %>';
+    var cachedPreviewResults = null;
+
+    // ========== フィルタとオプションのキャッシュ機能 ==========
+
+    /**
+     * 現在のフィルタとオプションをセッションストレージに保存
+     * URLパラメータから直接フィルタを抽出する方式
+     */
+    function saveFiltersToStorage() {
+      try {
+        var filterData = {
+          // ガントレベリング固有パラメータ
+          sort_keys: {
+            0: { key: $('[name="sort_keys[0][key]"]').val(), order: $('[name="sort_keys[0][order]"]').val() },
+            1: { key: $('[name="sort_keys[1][key]"]').val(), order: $('[name="sort_keys[1][order]"]').val() },
+            2: { key: $('[name="sort_keys[2][key]"]').val(), order: $('[name="sort_keys[2][order]"]').val() }
+          },
+          base_date: $('#base_date_field').val(),
+          // ガント表示パラメータ
+          zoom: '<%= @zoom_level || 4 %>',
+          months: $('[name="months"]').val(),
+          month: $('[name="month"]').val(),
+          year: $('[name="year"]').val(),
+          // カラム選択
+          draw_selected_columns: $('#draw_selected_columns').prop('checked'),
+          selected_columns: [],
+          // Redmineフィルタ（URLから抽出）
+          filters: [],
+          // 生のURLパラメータも保存（フォールバック用）
+          rawFilterParams: {}
+        };
+
+        // 選択されたカラムを保存
+        if (filterData.draw_selected_columns) {
+          var $selectedColumns = $('.query-columns select').last();
+          if ($selectedColumns.length > 0) {
+            $selectedColumns.find('option').each(function() {
+              filterData.selected_columns.push($(this).val());
+            });
+          }
+        }
+
+        // URLからフィルタパラメータを抽出
+        var urlParams = new URLSearchParams(window.location.search);
+        var fValues = urlParams.getAll('f[]');
+
+        if (fValues.length > 0) {
+          fValues.forEach(function(field) {
+            if (!field || field === '') return;
+
+            var op = urlParams.get('op[' + field + ']');
+            var values = urlParams.getAll('v[' + field + '][]');
+
+            filterData.filters.push({
+              field: field,
+              op: op,
+              values: values.filter(function(v) { return v !== ''; })
+            });
+          });
+        }
+
+        // 生のパラメータも保存（フィルタ復元のバックアップ）
+        urlParams.forEach(function(value, key) {
+          if (key.indexOf('f[') === 0 || key.indexOf('op[') === 0 || key.indexOf('v[') === 0) {
+            if (!filterData.rawFilterParams[key]) {
+              filterData.rawFilterParams[key] = [];
+            }
+            filterData.rawFilterParams[key].push(value);
+          }
+        });
+
+        sessionStorage.setItem(filterStorageKey, JSON.stringify(filterData));
+        console.log('Saved filters to storage:', filterData);
+      } catch (e) {
+        console.error('Failed to save filters to storage:', e);
+      }
+    }
+
+    /**
+     * セッションストレージからフィルタとオプションを復元してURLにリダイレクト
+     */
+    function restoreFiltersFromStorage() {
+      try {
+        var cached = sessionStorage.getItem(filterStorageKey);
+        if (!cached) return false;
+
+        var filterData = JSON.parse(cached);
+        console.log('Found cached filters:', filterData);
+        var currentUrl = new URL(window.location.href);
+
+        // URLにset_filterがない場合（チケット編集後の戻りなど）のみ復元
+        if (currentUrl.searchParams.has('set_filter')) {
+          console.log('URL already has set_filter, skipping restore');
+          return false;
+        }
+
+        // キャッシュされたフィルタでリダイレクト
+        var params = {
+          'set_filter': '1',
+          'gantt_leveling': '1'
+        };
+
+        // ソートキー
+        if (filterData.sort_keys) {
+          for (var i = 0; i <= 2; i++) {
+            if (filterData.sort_keys[i]) {
+              params['sort_keys[' + i + '][key]'] = filterData.sort_keys[i].key || '';
+              params['sort_keys[' + i + '][order]'] = filterData.sort_keys[i].order || 'desc';
+            }
+          }
+        }
+
+        // 基準日
+        if (filterData.base_date) {
+          params['base_date'] = filterData.base_date;
+        }
+
+        // ガント表示パラメータ
+        if (filterData.zoom) params['zoom'] = filterData.zoom;
+        if (filterData.months) params['months'] = filterData.months;
+        if (filterData.month) params['month'] = filterData.month;
+        if (filterData.year) params['year'] = filterData.year;
+
+        // カラム選択
+        if (filterData.draw_selected_columns) {
+          params['query[draw_selected_columns]'] = '1';
+          if (filterData.selected_columns && filterData.selected_columns.length > 0) {
+            params['c[]'] = filterData.selected_columns;
+          }
+        }
+
+        // Redmineフィルタ（生のパラメータがあればそれを使用）
+        if (filterData.rawFilterParams && Object.keys(filterData.rawFilterParams).length > 0) {
+          $.each(filterData.rawFilterParams, function(key, values) {
+            if (values.length === 1) {
+              params[key] = values[0];
+            } else {
+              params[key] = values;
+            }
+          });
+        } else if (filterData.filters && filterData.filters.length > 0) {
+          // フォールバック: 構造化されたフィルタデータを使用
+          params['f[]'] = [];
+          filterData.filters.forEach(function(f) {
+            // 空のフィールド名はスキップ
+            if (!f.field || f.field === '') return;
+            params['f[]'].push(f.field);
+            if (f.op) {
+              params['op[' + f.field + ']'] = f.op;
+            }
+            if (f.values && f.values.length > 0) {
+              params['v[' + f.field + '][]'] = f.values;
+            }
+          });
+        }
+
+        // URLを構築してリダイレクト
+        var url = '<%= project_gantt_leveling_index_path(@project) %>';
+        var queryParts = [];
+
+        $.each(params, function(key, value) {
+          if (Array.isArray(value)) {
+            $.each(value, function(i, v) {
+              queryParts.push(encodeURIComponent(key) + '=' + encodeURIComponent(v));
+            });
+          } else if (value !== null && value !== undefined && value !== '') {
+            queryParts.push(encodeURIComponent(key) + '=' + encodeURIComponent(value));
+          }
+        });
+
+        if (queryParts.length > 0) {
+          url += '?' + queryParts.join('&');
+          console.log('Redirecting to restore filters:', url);
+          window.location.href = url;
+          return true;
+        }
+
+        console.log('No query parts to restore');
+        return false;
+      } catch (e) {
+        console.error('Failed to restore filters from storage:', e);
+        return false;
+      }
+    }
+
+    // ページ読み込み時にフィルタを復元（set_filterがない場合のみ）
+    if (restoreFiltersFromStorage()) {
+      return; // リダイレクト中なので以降の処理をスキップ
+    }
+
+    // フィルタが設定されている場合はキャッシュを更新
+    if (window.location.search.indexOf('set_filter') !== -1) {
+      saveFiltersToStorage();
+    }
+
+    // ========== End フィルタとオプションのキャッシュ機能 ==========
+
+    // ========== Resizable columns functionality (from Redmine's gantt.js) ==========
+
+    /**
+     * プレビューテーブルのカラム幅をメインテーブルに同期する
+     * @param {string} columnType - 'subject' または カラム名（例: 'tracker', 'status'）
+     */
+    function syncPreviewColumnWidth(columnType) {
+      var $preview = $('#gantt-preview');
+      if ($preview.length === 0) return; // プレビューがない場合は何もしない
+
+      if (columnType === 'gantt_subjects') {
+        // 最左のサブジェクトカラム（タスク階層表示）の同期
+        var $mainTd = $('#gantt-main td.gantt_subjects_column');
+        var $previewTd = $preview.find('td.gantt_subjects_column');
+        if ($mainTd.length && $previewTd.length) {
+          var width = $mainTd[0].offsetWidth;
+          // td、コンテナ、gantt_hdr全ての幅を同期
+          $previewTd[0].style.width = width + 'px';
+          $previewTd.find('.gantt_subjects_container').each(function() {
+            this.style.width = width + 'px';
+          });
+          // gantt_subjectsにも幅を設定（absoluteで配置されるため重要）
+          var $mainSubjects = $mainTd.find('.gantt_subjects');
+          $previewTd.find('.gantt_subjects').each(function(i) {
+            if ($mainSubjects.eq(i).length) {
+              this.style.width = $mainSubjects.eq(i)[0].offsetWidth + 'px';
+            }
+          });
+          // gantt_hdrも同期
+          var $mainHdrs = $mainTd.find('.gantt_hdr');
+          $previewTd.find('.gantt_hdr').each(function(i) {
+            if ($mainHdrs.eq(i).length) {
+              this.style.width = $mainHdrs.eq(i)[0].offsetWidth + 'px';
+            }
+          });
+          // issue/project行の幅も同期
+          $previewTd.find('.gantt-issue-row, .gantt-project-row').each(function() {
+            var $this = $(this);
+            var issueId = $this.data('issue-id');
+            var $mainRow;
+            if ($this.hasClass('gantt-project-row')) {
+              $mainRow = $('#gantt-main #gantt-project-row');
+            } else {
+              $mainRow = $('#gantt-main .gantt-issue-row[data-issue-id="' + issueId + '"]');
+            }
+            if ($mainRow.length) {
+              this.style.width = $mainRow[0].offsetWidth + 'px';
+            }
+          });
+        }
+      } else {
+        // 選択カラムの同期
+        var $mainTd = $('#gantt-main td#' + columnType);
+        var $previewTd = $preview.find('td#' + columnType);
+        if ($mainTd.length && $previewTd.length) {
+          var width = $mainTd[0].offsetWidth;
+          // td、コンテナ、gantt_hdr、content全ての幅を同期
+          $previewTd[0].style.width = width + 'px';
+          var $mainContainer = $mainTd.find('.gantt_selected_column_container');
+          $previewTd.find('.gantt_selected_column_container').each(function(i) {
+            if ($mainContainer.eq(i).length) {
+              this.style.width = $mainContainer.eq(i)[0].offsetWidth + 'px';
+            }
+          });
+          var $mainContent = $mainTd.find('.gantt_selected_column_content');
+          $previewTd.find('.gantt_selected_column_content').each(function(i) {
+            if ($mainContent.eq(i).length) {
+              this.style.width = $mainContent.eq(i)[0].offsetWidth + 'px';
+            }
+          });
+          var $mainHdrs = $mainTd.find('.gantt_hdr');
+          $previewTd.find('.gantt_hdr').each(function(i) {
+            if ($mainHdrs.eq(i).length) {
+              this.style.width = $mainHdrs.eq(i)[0].offsetWidth + 'px';
+            }
+          });
+        }
+      }
+    }
+
+    // Make subject column resizable
+    function resizableSubjectColumn() {
+      $('#gantt-main .gantt-issue-row, #gantt-main .gantt-project-row').each(function(){
+        $(this).width($('#gantt-main .gantt_subjects_column').width() - $(this).position().left);
+      });
+      $('#gantt-main td.gantt_subjects_column').resizable({
+        alsoResize: '#gantt-main .gantt_subjects_container, #gantt-main .gantt_subjects_container>.gantt_hdr, #gantt-main .gantt-project-row, #gantt-main .gantt-issue-row',
+        minWidth: 100,
+        handles: 'e',
+        zIndex: 30,
+        create: function(event, ui) {
+          $('.ui-resizable-e').css('cursor', 'ew-resize');
+        }
+      }).on('resize', function(e) {
+        e.stopPropagation();
+        // プレビューテーブルも同期
+        // 注: 'gantt_subjects'を使用（選択カラムの'subject'と区別するため）
+        syncPreviewColumnWidth('gantt_subjects');
+      });
+    }
+
+    // Make selected columns resizable
+    function resizableSelectedColumns() {
+      if ($('#draw_selected_columns').prop('checked')) {
+        $('#gantt-main .gantt_subjects_container').addClass('draw_selected_columns');
+        $('#gantt-main td.gantt_selected_column').each(function() {
+          $(this).show();
+          var column_name = $(this).attr('id');
+          $(this).resizable({
+            zIndex: 30,
+            alsoResize: '#gantt-main .gantt_' + column_name + '_container, #gantt-main .gantt_' + column_name + '_container > .gantt_hdr',
+            minWidth: 20,
+            handles: 'e',
+            create: function() {
+              $('.ui-resizable-e').css('cursor', 'ew-resize');
+            }
+          }).on('resize', function(e) {
+            e.stopPropagation();
+            // プレビューテーブルも同期
+            syncPreviewColumnWidth(column_name);
+          });
+        });
+      } else {
+        $('#gantt-main td.gantt_selected_column').each(function() {
+          $(this).hide();
+          $('#gantt-main .gantt_subjects_container').removeClass('draw_selected_columns');
+        });
+      }
+    }
+
+    // Initialize resizable columns
+    resizableSubjectColumn();
+    resizableSelectedColumns();
+
+    // Update resizable when checkbox changes
+    $('#draw_selected_columns').on('change', function() {
+      resizableSelectedColumns();
+    });
+
+    // ========== End Resizable columns ==========
+
+    // Handle zoom link clicks - store preview state and filters before navigation
+    $('#zoom-in-link, #zoom-out-link').on('click', function() {
+      // フィルタをキャッシュ
+      saveFiltersToStorage();
+      // プレビュー結果もキャッシュ
+      if (cachedPreviewResults && cachedPreviewResults.length > 0) {
+        try {
+          sessionStorage.setItem(storageKey, JSON.stringify({ results: cachedPreviewResults }));
+        } catch (e) {
+          console.error('Failed to cache preview:', e);
+        }
+      }
+    });
+
+    // 月移動リンクでもフィルタをキャッシュ
+    $('p.contextual a[href*="month="], p.contextual a[href*="year="]').on('click', function() {
+      saveFiltersToStorage();
+    });
+
+    // チケットリンクをクリック時にフィルタをキャッシュ（戻ってきた時に復元するため）
+    $(document).on('click', 'a[href*="/issues/"]', function() {
+      saveFiltersToStorage();
+    });
+
+    // Project row collapse/expand functionality
+    var isCollapsed = false;
+    $('#gantt-project-row .expander').on('click', function(e) {
+      e.preventDefault();
+      isCollapsed = !isCollapsed;
+      var $expander = $(this);
+      var $issuesContainer = $('#gantt-issues-container');
+      var $taskBars = $('.task');
+
+      if (isCollapsed) {
+        // Collapse - hide issues and task bars
+        $issuesContainer.hide();
+        $taskBars.hide();
+        // Change icon to angle-right
+        $expander.find('svg use').attr('href', $expander.find('svg use').attr('href').replace('angle-down', 'angle-right'));
+      } else {
+        // Expand - show issues and task bars
+        $issuesContainer.show();
+        $taskBars.show();
+        // Change icon to angle-down
+        $expander.find('svg use').attr('href', $expander.find('svg use').attr('href').replace('angle-right', 'angle-down'));
+      }
+    });
+
+    function getFilterParams() {
+      var params = {
+        'set_filter': '1',
+        'gantt_leveling': '1'
+      };
+
+      // ガントレベリング固有パラメータ
+      params['sort_keys[0][key]'] = $('[name="sort_keys[0][key]"]').val();
+      params['sort_keys[0][order]'] = $('[name="sort_keys[0][order]"]').val();
+      params['sort_keys[1][key]'] = $('[name="sort_keys[1][key]"]').val();
+      params['sort_keys[1][order]'] = $('[name="sort_keys[1][order]"]').val();
+      params['sort_keys[2][key]'] = $('[name="sort_keys[2][key]"]').val();
+      params['sort_keys[2][order]'] = $('[name="sort_keys[2][order]"]').val();
+      params.base_date = $('#base_date_field').val();
+
+      // カラム選択パラメータ
+      var $drawCheckbox = $('#draw_selected_columns');
+      if ($drawCheckbox.prop('checked')) {
+        params['query[draw_selected_columns]'] = '1';
+        // 選択されたカラムを取得（Redmineのquery-columns UIから）
+        // デュアルリストボックスの右側（選択済み）は .query-columns の2番目のselect
+        var $selectedColumns = $('.query-columns select').last();
+        if ($selectedColumns.length > 0) {
+          $selectedColumns.find('option').each(function() {
+            params['c[]'] = params['c[]'] || [];
+            params['c[]'].push($(this).val());
+          });
+        }
+      }
+
+      // Redmine標準のクエリフィルターパラメータを収集（f[], op[], v[]）
+      // Redmine 6.x: div.filter（div#filters-table内）
+      // Redmine 5.x以前: tr.filter（table内）
+      var $filterRows = $('#filters-table > .filter');
+      if ($filterRows.length === 0) {
+        $filterRows = $('#filters-table tr.filter');
+      }
+      if ($filterRows.length === 0) {
+        $filterRows = $('fieldset#filters .filter');
+      }
+
+      $filterRows.each(function() {
+        var $row = $(this);
+        // Redmine 6.x: チェックボックスが未チェックのフィルタはスキップ
+        var $checkbox = $row.find('input[name="f[]"]');
+        if ($checkbox.length > 0 && !$checkbox.prop('checked')) return;
+
+        // フィールド名を取得（複数の方法を試す）
+        // 1) チェックボックスのvalue属性（Redmine 6.x）
+        var field = $checkbox.length > 0 ? $checkbox.val() : null;
+        // 2) data-field-name属性
+        if (!field) {
+          field = $row.data('field-name');
+        }
+        // 3) id属性のtr_プレフィックス
+        if (!field) {
+          var rowId = $row.attr('id');
+          if (rowId && rowId.indexOf('tr_') === 0) {
+            field = rowId.substring(3);
+          }
+        }
+        // 4) op[field]のname属性から抽出
+        if (!field) {
+          var $opSelect = $row.find('select[name^="op["]');
+          if ($opSelect.length > 0) {
+            var opName = $opSelect.attr('name');
+            var match = opName.match(/op\[([^\]]+)\]/);
+            if (match) {
+              field = match[1];
+            }
+          }
+        }
+        // 空のフィールド名はスキップ
+        if (!field || field === '') return;
+
+        // f[] - フィルターフィールド名
+        params['f[]'] = params['f[]'] || [];
+        params['f[]'].push(field);
+
+        // op[field] - 演算子
+        var op = $row.find('select[name^="op["]').val() || $row.find('select[name="op[' + field + ']"]').val();
+        if (op) {
+          params['op[' + field + ']'] = op;
+        }
+
+        // v[field][] - 値
+        $row.find('[name^="v[' + field + ']"]').each(function() {
+          var val = $(this).val();
+          if (val !== null && val !== undefined && val !== '') {
+            if (Array.isArray(val)) {
+              val.forEach(function(v) {
+                if (v !== '') {
+                  params['v[' + field + '][]'] = params['v[' + field + '][]'] || [];
+                  params['v[' + field + '][]'].push(v);
+                }
+              });
+            } else {
+              params['v[' + field + '][]'] = params['v[' + field + '][]'] || [];
+              params['v[' + field + '][]'].push(val);
+            }
+          }
+        });
+      });
+
+      return params;
+    }
+
+    // Gantt chart configuration (matching the main chart above)
+    var ganttConfig = {
+      zoom: <%= @zoom_level || 4 %>,
+      zoomPixels: <%= (2 ** (@zoom_level || 4)) %>,
+      subjectWidth: 330,
+      headerHeight: 18,
+      // Create dateFrom as local date to avoid timezone issues
+      dateFrom: new Date(<%= @gantt_year_from || Date.today.year %>, <%= (@gantt_month_from || Date.today.month) - 1 %>, 1),
+      months: <%= @gantt_months || 6 %>
+    };
+
+    // Calculate headers height based on zoom level
+    ganttConfig.headersHeight = ganttConfig.headerHeight;
+    if (ganttConfig.zoom > 1) ganttConfig.headersHeight = ganttConfig.headerHeight * 2;
+    if (ganttConfig.zoom > 2) ganttConfig.headersHeight = ganttConfig.headerHeight * 3;
+    if (ganttConfig.zoom > 3) ganttConfig.headersHeight = ganttConfig.headerHeight * 4;
+
+    // Calculate date range
+    ganttConfig.dateTo = new Date(ganttConfig.dateFrom);
+    ganttConfig.dateTo.setMonth(ganttConfig.dateTo.getMonth() + ganttConfig.months);
+    ganttConfig.dateTo.setDate(ganttConfig.dateTo.getDate() - 1);
+
+    function parseDate(dateStr) {
+      if (!dateStr) return null;
+      // Parse as local date (YYYY-MM-DD format)
+      var parts = dateStr.split('-');
+      if (parts.length !== 3) return null;
+      var d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+      d.setHours(0, 0, 0, 0);
+      return d;
+    }
+
+    function daysBetween(date1, date2) {
+      var oneDay = 24 * 60 * 60 * 1000;
+      return Math.round((date2 - date1) / oneDay);
+    }
+
+    // ========== クローン方式によるプレビュー表示 ==========
+    // 現行版のガントチャートをクローンし、平準化結果に基づいてバー位置を更新する
+
+    /**
+     * 現行のガントチャートをクローンしてプレビュー表示する
+     * @param {Array} results - 平準化結果の配列
+     */
+    function renderPreviewByClone(results) {
+      var container = $('#preview-gantt-container');
+      container.empty();
+
+      // 現行のガントチャートテーブルをクローン（イベントハンドラなし）
+      var $clone = $('#gantt-main').clone(false);
+      $clone.attr('id', 'gantt-preview');
+      $clone.addClass('gantt-preview-table');
+
+      // テーブルレイアウトをfixedに設定（リサイズ時のカラム幅同期のため）
+      // クローン直後に設定し、vanilla JSで確実に適用
+      $clone[0].style.tableLayout = 'fixed';
+
+      // jQuery UI resizableが追加した全ての要素とクラスを削除
+      $clone.find('.ui-resizable-handle, .ui-resizable-e, .ui-resizable-s, .ui-resizable-se, .ui-resizable-n, .ui-resizable-w, .ui-resizable-ne, .ui-resizable-nw, .ui-resizable-sw').remove();
+      $clone.find('.ui-resizable').removeClass('ui-resizable');
+      $clone.find('[class*="ui-"]').each(function() {
+        var classes = $(this).attr('class').split(' ').filter(function(c) {
+          return !c.startsWith('ui-');
+        });
+        $(this).attr('class', classes.join(' '));
+      });
+
+      // メインテーブルの実際の幅をクローンに完全コピー
+      // 全ての要素に明示的に幅を設定してレイアウトを一致させる
+      var $mainTds = $('#gantt-main > tbody > tr > td, #gantt-main > tr > td');
+      var $cloneTds = $clone.find('> tbody > tr > td, > tr > td');
+
+      $mainTds.each(function(index) {
+        var $mainTd = $(this);
+        var $cloneTd = $cloneTds.eq(index);
+        if ($cloneTd.length === 0) return;
+
+        // メインテーブルのtdの実際の幅を取得
+        var tdWidth = $mainTd[0].offsetWidth;
+
+        // プレビューのtdに幅を設定
+        $cloneTd[0].style.width = tdWidth + 'px';
+
+        // 内部のコンテナにも幅を明示的に設定
+        var $mainContainer = $mainTd.find('.gantt_selected_column_container, .gantt_subjects_container');
+        var $cloneContainer = $cloneTd.find('.gantt_selected_column_container, .gantt_subjects_container');
+        if ($mainContainer.length && $cloneContainer.length) {
+          var containerWidth = $mainContainer[0].offsetWidth;
+          $cloneContainer[0].style.width = containerWidth + 'px';
+        }
+
+        // gantt_subjectsにも幅を設定（absoluteで配置されるため）
+        var $mainSubjects = $mainTd.find('.gantt_subjects');
+        var $cloneSubjects = $cloneTd.find('.gantt_subjects');
+        if ($mainSubjects.length && $cloneSubjects.length) {
+          var subjectsWidth = $mainSubjects[0].offsetWidth;
+          $cloneSubjects[0].style.width = subjectsWidth + 'px';
+        }
+
+        // gantt_selected_column_contentにも幅を設定
+        var $mainContent = $mainTd.find('.gantt_selected_column_content');
+        var $cloneContent = $cloneTd.find('.gantt_selected_column_content');
+        if ($mainContent.length && $cloneContent.length) {
+          var contentWidth = $mainContent[0].offsetWidth;
+          $cloneContent[0].style.width = contentWidth + 'px';
+        }
+
+        // gantt_hdrにも幅を設定
+        var $mainHdrs = $mainTd.find('.gantt_hdr');
+        var $cloneHdrs = $cloneTd.find('.gantt_hdr');
+        $mainHdrs.each(function(hdrIndex) {
+          if ($cloneHdrs.eq(hdrIndex).length) {
+            $cloneHdrs.eq(hdrIndex)[0].style.width = this.offsetWidth + 'px';
+          }
+        });
+
+        // gantt-issue-rowとgantt-project-rowにも幅を設定（はみ出し防止）
+        var $mainRows = $mainTd.find('.gantt-issue-row, .gantt-project-row');
+        var $cloneRows = $cloneTd.find('.gantt-issue-row, .gantt-project-row');
+        $mainRows.each(function(rowIndex) {
+          if ($cloneRows.eq(rowIndex).length) {
+            $cloneRows.eq(rowIndex)[0].style.width = this.offsetWidth + 'px';
+          }
+        });
+      });
+
+      // 変更されたチケットのマップを作成
+      var changedIssues = {};
+      $.each(results, function(i, r) {
+        var changed = (r.old_start_date !== r.new_start_date) || (r.old_due_date !== r.new_due_date);
+        if (changed) {
+          changedIssues[r.issue_id] = r;
+        }
+      });
+
+      // 変更されたチケットの行をハイライト
+      $clone.find('.gantt-issue-row').each(function() {
+        var issueId = $(this).data('issue-id');
+        if (changedIssues[issueId]) {
+          $(this).css('background-color', '#ffffcc');
+        }
+      });
+
+      // 選択カラムの行もハイライト
+      $clone.find('.gantt_selected_column_content > div[class^="issue_"]').each(function() {
+        var id = $(this).attr('id');
+        if (id) {
+          var match = id.match(/issue_(\d+)$/);
+          if (match && changedIssues[match[1]]) {
+            $(this).css('background-color', '#ffffcc');
+          }
+        }
+      });
+
+      // 変更されたチケットのバーを更新
+      $.each(changedIssues, function(issueId, r) {
+        updateIssueBars($clone, r);
+      });
+
+      // 依存関係線を更新（変更されたチケットがある場合）
+      if (Object.keys(changedIssues).length > 0) {
+        updateDependencyLines($clone, results);
+      }
+
+      // クローンをコンテナに追加
+      container.append($clone);
+
+      // プレビュー用のオーバーフロー制御スタイルを強制適用
+      // 注: gantt_subjectsはwidth:0で設計されているため、overflow:hiddenは親コンテナで行う
+      $clone.find('td.gantt_subjects_column').css({
+        'overflow': 'hidden',
+        'position': 'relative',
+        'clip-path': 'inset(0)'
+      });
+      $clone.find('.gantt_subjects_container').css({
+        'overflow': 'hidden',
+        'position': 'relative',
+        'clip-path': 'inset(0)'
+      });
+      // gantt_subjectsにはoverflow:hiddenを適用しない（width:0のため子要素がクリップされる）
+
+      // プレビュー用のタイトルを追加
+      $clone.find('.gantt-project-row').each(function() {
+        var $projectLink = $(this).find('a');
+        if ($projectLink.length > 0) {
+          $projectLink.after(' <span style="color:#666;">(プレビュー)</span>');
+        }
+      });
+    }
+
+    /**
+     * 特定チケットのバーを平準化結果に基づいて更新する
+     * @param {jQuery} $container - ガントチャートのコンテナ
+     * @param {Object} r - 平準化結果オブジェクト
+     */
+    function updateIssueBars($container, r) {
+      var $barsGroup = $container.find('.gantt-issue-bars[data-issue-id="' + r.issue_id + '"]');
+      if ($barsGroup.length === 0) return;
+
+      // 既存のバーとラベルを削除
+      $barsGroup.find('.task').remove();
+
+      // 新しい日付でバーを再生成
+      var newStart = parseDate(r.new_start_date);
+      var newDue = parseDate(r.new_due_date);
+      var estimatedCompletion = parseDate(r.estimated_completion_date);
+      var doneRatio = r.done_ratio || 0;
+      var estimatedHours = r.estimated_hours || 0;
+
+      if (!newStart || !newDue) return;
+
+      var zoom = ganttConfig.zoomPixels;
+      var dateFrom = ganttConfig.dateFrom;
+      var dateTo = ganttConfig.dateTo;
+      var headersHeight = ganttConfig.headersHeight;
+
+      // チケットのインデックスを取得（位置計算用）
+      var issueIndex = $container.find('.gantt-issue-bars').index($barsGroup);
+      var iTop = headersHeight + (issueIndex + 1) * 16 + 4;
+      var labelTop = headersHeight + (issueIndex + 1) * 16;
+
+      // 本日を取得（遅延判定用）
+      var today = new Date();
+      today.setHours(0, 0, 0, 0);
+      var isDelayed = today.getTime() > newDue.getTime();
+
+      // 工数ベースの計算
+      var progressEndDate = null;
+
+      if (estimatedHours > 0) {
+        var totalEffortDays = estimatedHours / 8.0;
+        var progressEffortDays = totalEffortDays * (doneRatio / 100.0);
+        var progressDaysInt = Math.floor(progressEffortDays);
+
+        // 1day未満（progressDaysInt = 0）は緑バーを表示しない
+        if (doneRatio > 0 && progressDaysInt > 0) {
+          progressEndDate = new Date(newStart.getTime() + (progressDaysInt - 1) * 24 * 60 * 60 * 1000);
+        }
+      }
+
+      // ラベル位置の計算（期日を基準）
+      var labelVisibleEnd = newDue > dateTo ? dateTo : newDue;
+      var labelLeft = (daysBetween(dateFrom, labelVisibleEnd) + 1) * zoom + 5;
+
+      // 新仕様: シンプルな2色表示
+      var barsHtml = '';
+
+      // ツールチップ用のテキスト（タスク名 + 担当者名の2段表示）
+      var assignedToName = r.assigned_to_name || '<%= j l(:label_not_assigned) %>';
+      var tooltipText = r.subject + '\n' + assignedToName;
+
+      // 1. 緑バー: 進捗がある場合（progressDaysInt > 0）
+      if (progressEndDate) {
+        barsHtml += createBar('task_done', newStart, progressEndDate, iTop, zoom, dateFrom, dateTo, tooltipText);
+      }
+
+      // 2. 未消化バー: 本日>期日なら赤、それ以外はグレー
+      var remainingStart = progressEndDate
+        ? new Date(progressEndDate.getTime() + 24 * 60 * 60 * 1000)
+        : newStart;
+
+      if (remainingStart.getTime() <= newDue.getTime()) {
+        if (isDelayed) {
+          barsHtml += createBar('task_late', remainingStart, newDue, iTop, zoom, dateFrom, dateTo, tooltipText);
+        } else {
+          barsHtml += createBar('task_todo', remainingStart, newDue, iTop, zoom, dateFrom, dateTo, tooltipText);
+        }
+      }
+
+      // ラベルを追加（標準ガントチャートと同じ形式: ステータス名 進捗率%）
+      var labelText = r.status_name + ' ' + doneRatio + '%';
+      barsHtml += '<div class="task label" style="left:' + labelLeft + 'px;top:' + labelTop + 'px;">' + labelText + '</div>';
+
+      $barsGroup.append(barsHtml);
+    }
+
+    /**
+     * バー要素のHTMLを生成する
+     */
+    function createBar(cssClass, startDate, endDate, top, zoom, dateFrom, dateTo, title) {
+      if (startDate.getTime() > endDate.getTime()) return '';
+
+      var barStart = startDate.getTime() < dateFrom.getTime() ? dateFrom : startDate;
+      var barEnd = endDate.getTime() > dateTo.getTime() ? dateTo : endDate;
+
+      if (barStart.getTime() > barEnd.getTime()) return '';
+
+      var left = daysBetween(dateFrom, barStart) * zoom;
+      var width = (daysBetween(barStart, barEnd) + 1) * zoom - 2;
+
+      if (width <= 0) return '';
+
+      return '<div class="task ' + cssClass + '" style="left:' + left + 'px;top:' + top + 'px;width:' + width + 'px;" title="' + $('<div>').text(title).html() + '"></div>';
+    }
+
+    /**
+     * 依存関係線を更新する
+     * クローンしたガントチャートの依存関係線を、平準化結果の新しい日付で再描画する
+     */
+    function updateDependencyLines($container, results) {
+      // 既存のSVGを削除
+      $container.find('.gantt-svg').remove();
+
+      var zoom = ganttConfig.zoomPixels;
+      var dateFrom = ganttConfig.dateFrom;
+      var dateTo = ganttConfig.dateTo;
+      var headersHeight = ganttConfig.headersHeight;
+
+      // クローンした表示からチケットの表示順序（インデックス）を取得
+      // これが実際の行位置に対応する
+      var displayIndexMap = {};
+      $container.find('.gantt-issue-bars').each(function(displayIndex) {
+        var issueId = $(this).data('issue-id');
+        displayIndexMap[issueId] = displayIndex;
+      });
+
+      // 結果からデータマップを作成（新しい日付を取得するため）
+      var issueDataMap = {};
+      $.each(results, function(i, r) {
+        issueDataMap[r.issue_id] = r;
+      });
+
+      // 依存関係線を収集
+      var dependencyLines = [];
+      $.each(results, function(i, r) {
+        if (!r.predecessor_ids || r.predecessor_ids.length === 0) return;
+
+        // 後続タスクの表示インデックスを取得
+        var successorDisplayIndex = displayIndexMap[r.issue_id];
+        if (successorDisplayIndex === undefined) return;
+
+        $.each(r.predecessor_ids, function(j, predId) {
+          // 先行タスクの表示インデックスを取得
+          var predDisplayIndex = displayIndexMap[predId];
+          if (predDisplayIndex === undefined) return;
+
+          var predResult = issueDataMap[predId];
+          if (!predResult || !predResult.new_due_date || !r.new_start_date) return;
+
+          var predEnd = parseDate(predResult.new_due_date);
+          var issueStart = parseDate(r.new_start_date);
+
+          if (predEnd < dateFrom || issueStart > dateTo) return;
+
+          // X座標: 日付から計算
+          var fromX = (daysBetween(dateFrom, predEnd) + 1) * zoom;
+          var toX = daysBetween(dateFrom, issueStart) * zoom;
+
+          // Y座標: 表示インデックスから計算 (+1はプロジェクト行分)
+          var fromY = headersHeight + (predDisplayIndex + 1) * 16 + 8;
+          var toY = headersHeight + (successorDisplayIndex + 1) * 16 + 8;
+
+          dependencyLines.push({ fromX: fromX, fromY: fromY, toX: toX, toY: toY });
+        });
+      });
+
+      if (dependencyLines.length > 0) {
+        var totalDays = daysBetween(dateFrom, dateTo) + 1;
+        var gWidth = totalDays * zoom;
+        var gHeight = (results.length + 6) * 16 + 150;
+        var tHeight = gHeight + headersHeight;
+
+        var svg = '<svg class="gantt-svg" style="width:' + gWidth + 'px;height:' + tHeight + 'px;">';
+        svg += '<defs><marker id="preview-arrowhead" markerWidth="6" markerHeight="4" refX="6" refY="2" orient="auto"><polygon points="0 0, 6 2, 0 4" fill="#628db6" /></marker></defs>';
+
+        $.each(dependencyLines, function(k, line) {
+          var midX = line.fromX + 4;
+          var pathD = 'M' + line.fromX + ',' + line.fromY + ' L' + midX + ',' + line.fromY + ' L' + midX + ',' + line.toY + ' L' + line.toX + ',' + line.toY;
+          svg += '<path d="' + pathD + '" stroke="#628db6" stroke-width="1.5" fill="none" marker-end="url(#preview-arrowhead)" />';
+        });
+
+        svg += '</svg>';
+        $container.find('#gantt_area, [id^="gantt_area"], div[style*="overflow-x:auto"]').first().append(svg);
+      }
+    }
+
+    // ========== キャッシュからのプレビュー復元 ==========
+    try {
+      var cached = sessionStorage.getItem(storageKey);
+      if (cached) {
+        var cachedData = JSON.parse(cached);
+        if (Array.isArray(cachedData)) {
+          cachedPreviewResults = cachedData;
+        } else {
+          cachedPreviewResults = cachedData.results;
+        }
+        if (cachedPreviewResults && cachedPreviewResults.length > 0) {
+          renderPreviewByClone(cachedPreviewResults);
+          $('#preview-area').show();
+          $('#execute-button').show();
+        }
+      }
+    } catch (e) {
+      console.error('Failed to load cached preview:', e);
+    }
+
+    // ========== プレビューボタンのイベントハンドラ ==========
+    $('#preview-button').on('click', function(e) {
+      e.preventDefault();
+
+      var $button = $(this);
+      $button.addClass('loading').css('pointer-events', 'none');
+      $('#preview-area').hide();
+      $('#execute-button').hide();
+
+      $.ajax({
+        url: previewUrl,
+        type: 'GET',
+        dataType: 'json',
+        data: getFilterParams(),
+        success: function(data) {
+          $button.removeClass('loading').css('pointer-events', '');
+
+          var results = data.results;
+          if (results && results.length > 0) {
+            // キャッシュに保存（ズーム変更時の永続化用）
+            cachedPreviewResults = results;
+            try {
+              sessionStorage.setItem(storageKey, JSON.stringify({ results: results }));
+            } catch (e) {
+              console.error('Failed to cache preview:', e);
+            }
+
+            // クローン方式でプレビューを表示
+            renderPreviewByClone(results);
+
+            $('#preview-area').show();
+            $('#execute-button').show();
+          } else {
+            // 変更がない場合はキャッシュをクリア
+            cachedPreviewResults = null;
+            sessionStorage.removeItem(storageKey);
+            alert('<%= j l(:notice_no_changes) %>');
+          }
+        },
+        error: function(xhr) {
+          $button.removeClass('loading').css('pointer-events', '');
+          var error = xhr.responseJSON ? xhr.responseJSON.error : '<%= j l(:error_leveling_failed_generic) %>';
+          alert(error);
+        }
+      });
+    });
+
+    $('#execute-button').on('click', function(e) {
+      e.preventDefault();
+      if (!confirm('<%= j l(:text_confirm_leveling) %>')) {
+        return;
+      }
+      $.ajax({
+        url: executeUrl,
+        type: 'POST',
+        dataType: 'json',
+        data: getFilterParams(),
+        headers: {
+          'X-CSRF-Token': $('meta[name="csrf-token"]').attr('content')
+        },
+        success: function(data) {
+          // 実行成功後にキャッシュをクリア
+          cachedPreviewResults = null;
+          sessionStorage.removeItem(storageKey);
+          alert('<%= j l(:notice_leveling_successful, count: "' + data.count + '") %>'.replace("' + data.count + '", data.count));
+          // フィルタとオプションを保持してリダイレクト
+          reloadWithCurrentParams();
+        },
+        error: function(xhr) {
+          var error = xhr.responseJSON ? xhr.responseJSON.error : '<%= j l(:error_leveling_failed_generic) %>';
+          alert(error);
+        }
+      });
+    });
+
+    $('#undo-button').on('click', function(e) {
+      e.preventDefault();
+      if (!confirm('<%= j l(:text_confirm_undo) %>')) {
+        return;
+      }
+      $.ajax({
+        url: undoUrl,
+        type: 'POST',
+        dataType: 'json',
+        headers: {
+          'X-CSRF-Token': $('meta[name="csrf-token"]').attr('content')
+        },
+        success: function(data) {
+          // 元に戻す成功後にプレビューキャッシュをクリア
+          cachedPreviewResults = null;
+          sessionStorage.removeItem(storageKey);
+          alert('<%= j l(:notice_leveling_undone, count: "UNDO_COUNT") %>'.replace('UNDO_COUNT', data.count));
+          // フィルタとオプションを保持してリダイレクト
+          reloadWithCurrentParams();
+        },
+        error: function(xhr) {
+          var error = xhr.responseJSON ? xhr.responseJSON.error : '<%= j l(:error_undo_failed, message: "") %>';
+          alert(error);
+        }
+      });
+    });
+
+    /**
+     * 現在のフィルタとオプションのパラメータを保持してページをリロードする
+     */
+    function reloadWithCurrentParams() {
+      var params = getFilterParams();
+      // ガント表示パラメータも追加
+      params['zoom'] = '<%= @zoom_level || 4 %>';
+      params['months'] = $('#query_form [name="months"]').val() || '<%= @gantt_months || 6 %>';
+      params['month'] = $('#query_form [name="month"]').val() || '<%= @gantt_month_from || Date.today.month %>';
+      params['year'] = $('#query_form [name="year"]').val() || '<%= @gantt_year_from || Date.today.year %>';
+
+      // URLを構築
+      var url = '<%= project_gantt_leveling_index_path(@project) %>';
+      var queryParts = [];
+
+      $.each(params, function(key, value) {
+        if (Array.isArray(value)) {
+          $.each(value, function(i, v) {
+            queryParts.push(encodeURIComponent(key) + '=' + encodeURIComponent(v));
+          });
+        } else if (value !== null && value !== undefined && value !== '') {
+          queryParts.push(encodeURIComponent(key) + '=' + encodeURIComponent(value));
+        }
+      });
+
+      if (queryParts.length > 0) {
+        url += '?' + queryParts.join('&');
+      }
+
+      window.location.href = url;
+    }
+
+    // カスタムクエリ保存用: 現在のフィルタとパラメータを保持して新規クエリページにリダイレクト
+    window.redirectToNewQuery = function() {
+      var params = getFilterParams();
+      // ガント表示パラメータも追加
+      params['zoom'] = '<%= @zoom_level || 4 %>';
+      params['months'] = $('#query_form [name="months"]').val() || '<%= @gantt_months || 6 %>';
+
+      // URLを構築
+      var url = '<%= new_query_project_gantt_leveling_index_path(@project) %>';
+      var queryParts = [];
+
+      $.each(params, function(key, value) {
+        if (Array.isArray(value)) {
+          $.each(value, function(i, v) {
+            queryParts.push(encodeURIComponent(key) + '=' + encodeURIComponent(v));
+          });
+        } else if (value !== null && value !== undefined && value !== '') {
+          queryParts.push(encodeURIComponent(key) + '=' + encodeURIComponent(value));
+        }
+      });
+
+      if (queryParts.length > 0) {
+        url += '?' + queryParts.join('&');
+      }
+
+      window.location.href = url;
+    };
+  });
+<% end %>
+
+<% content_for :sidebar do %>
+  <%= render partial: 'sidebar' %>
+<% end %>

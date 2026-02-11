@@ -1,0 +1,196 @@
+ja:
+  # Menu labels
+  label_gantt_leveling: "ガントチャート平準化"
+  label_working_holiday_groups: "カレンダーグループ"
+
+  # Permission labels
+  permission_gantt_leveling: "ガントチャート平準化"
+  permission_manage_working_holiday_groups: "カレンダーグループの管理"
+
+  # Action labels
+  label_preview: "プレビュー"
+  label_execute: "実行"
+  label_undo: "元に戻す"
+  label_apply: "適用"
+  label_cancel: "キャンセル"
+
+  # Form labels
+  label_base_date: "基準日"
+  label_sort_priority: "ソート優先順位"
+  label_filter: "フィルター"
+  label_version: "バージョン"
+  label_tracker: "トラッカー"
+  label_assigned_to: "担当者"
+  label_sort_key: "ソートキー"
+  label_sort_keys: "ソートキー"
+  label_sort_key_n: "ソートキー%{n}"
+  label_sort_order: "ソート順"
+  label_ascending: "昇順"
+  label_descending: "降順"
+  field_base_date: "基準日"
+  field_issue_id: "チケットID"
+  text_default_sort_order: "デフォルト: 作業順（降順）→ 優先度（降順）→ チケットID（昇順）"
+  text_gantt_leveling_description: "チケットの開始日と期日を依存関係と予定工数に基づいて自動調整します。"
+  text_confirm_leveling: "平準化を実行しますか？チケットの日付が変更されます。"
+  text_confirm_undo: "平準化を取り消しますか？チケットの日付が元に戻されます。"
+
+  # Sort keys
+  label_sort_key_priority: "優先度"
+  label_sort_key_work_order: "作業順"
+  label_sort_key_start_date: "開始日"
+  label_sort_key_due_date: "期日"
+  label_sort_key_issue_id: "チケットID"
+  label_sort_key_assigned_to: "担当者"
+
+  # Working holiday group labels
+  label_working_holiday_date: "稼働/休日設定"
+  label_working_holiday_group: "カレンダーグループ"
+  label_general_group: "General"
+  label_new_working_holiday_group: "新しいカレンダーグループ"
+  label_edit_working_holiday_group: "カレンダーグループの編集"
+  label_add_date: "日付を追加"
+  label_assign_users: "ユーザー割当"
+  label_memo: "メモ"
+  label_export: "エクスポート"
+  label_import: "インポート"
+  label_date_type: "種別"
+  label_date_type_working: "稼働日"
+  label_date_type_holiday: "休暇"
+  label_working_days: "稼働日"
+  label_holiday_dates: "休暇"
+  text_working_days_hint: "土日祝日でも稼働する日を登録します"
+  text_holiday_dates_hint: "平日でも休みになる日を登録します（有給休暇、会社の休日など）"
+  notice_holiday_date_added: "休暇を追加しました。"
+
+  # Preview labels
+  label_issue: "チケット"
+  label_old_start_date: "変更前開始日"
+  label_new_start_date: "変更後開始日"
+  label_old_due_date: "変更前期日"
+  label_new_due_date: "変更後期日"
+  label_changes: "変更"
+  label_no_changes: "変更なし"
+
+  # History labels
+  label_leveling_history: "平準化履歴"
+  label_executed_at: "実行日時"
+  label_executed_by: "実行者"
+  label_issue_count: "チケット数"
+
+  # Auto leveling labels
+  label_auto_leveling: "自動平準化"
+  label_auto_leveling_settings: "自動平準化設定"
+  label_enabled: "有効"
+  label_disabled: "無効"
+  label_schedule_type: "スケジュール"
+  label_daily: "毎日"
+  label_weekly: "毎週"
+  label_monthly: "毎月"
+  label_execution_time: "実行時刻"
+  label_day_of_week: "曜日"
+  label_day_of_month: "日"
+  label_notify_on_failure: "失敗時に通知"
+  label_execution_history: "実行履歴"
+  label_status: "ステータス"
+  label_success: "成功"
+  label_failure: "失敗"
+  label_not_configured: "未設定"
+  label_sunday: "日曜日"
+  label_monday: "月曜日"
+  label_tuesday: "火曜日"
+  label_wednesday: "水曜日"
+  label_thursday: "木曜日"
+  label_friday: "金曜日"
+  label_saturday: "土曜日"
+  field_schedule_type: "スケジュール種別"
+  button_run_now: "今すぐ実行"
+  text_confirm_run_now: "今すぐ平準化を実行しますか？"
+  notice_auto_leveling_settings_saved: "自動平準化設定を保存しました。"
+  label_schedule_daily: "毎日 %{time}"
+  label_schedule_weekly: "毎週%{day} %{time}"
+  label_schedule_monthly: "毎月%{day}日 %{time}"
+
+  # Success messages
+  notice_leveling_completed: "平準化が完了しました。%{count}件のチケットが更新されました。"
+  notice_leveling_successful: "平準化が完了しました。%{count}件のチケットが更新されました。"
+  notice_leveling_undone: "平準化を取り消しました。%{count}件のチケットが復元されました。"
+  notice_undo_successful: "平準化を取り消しました。%{count}件のチケットが復元されました。"
+  notice_no_changes: "変更対象のチケットがありませんでした。"
+  notice_working_holiday_group_created: "カレンダーグループを作成しました。"
+  notice_working_holiday_group_updated: "カレンダーグループを更新しました。"
+  notice_working_holiday_group_deleted: "カレンダーグループを削除しました。"
+  notice_working_holiday_date_added: "稼働日を追加しました。"
+  notice_working_holiday_date_removed: "稼働日を削除しました。"
+  notice_users_assigned: "ユーザーを割り当てました。"
+  notice_import_successful: "インポートが完了しました。"
+
+  # Error messages
+  notice_leveling_failed: "平準化に失敗しました: %{error}"
+  error_leveling_failed: "平準化に失敗しました: %{message}"
+  error_leveling_failed_generic: "平準化に失敗しました。"
+  error_undo_failed: "元に戻す処理に失敗しました: %{message}"
+  error_cyclic_dependency: "循環依存が検出されました。依存関係を確認してください。"
+  error_no_issues_found: "平準化対象のチケットが見つかりませんでした。"
+  error_past_base_date: "基準日は今日以降の日付を指定してください。"
+  error_cannot_delete_general_group: "Generalグループは削除できません。"
+  error_group_name_taken: "このグループ名は既に使用されています。"
+  error_invalid_date: "無効な日付です。"
+  error_no_history: "元に戻せる履歴がありません。"
+  error_user_already_in_group: "このユーザーは既に他のグループに所属しています。"
+  warning_no_history_to_undo: "元に戻せる履歴がありません。"
+  text_one_group_per_user_hint: "各ユーザーは1つのカレンダーグループにのみ所属できます。チェックを入れるとこのグループに移動します。"
+  text_user_will_be_moved: "このユーザーは現在のグループからこのグループに移動されます"
+  label_current_group: "現在のグループ"
+
+  # Field names
+  field_work_order: "作業順"
+  field_date: "日付"
+
+  # Work order bulk edit
+  label_work_order_bulk_edit: "作業順の一括編集"
+  text_work_order_description: "チケットの作業順を一括で編集できます。作業順の値が大きいチケットが優先的に処理されます。"
+  label_bulk_set: "一括設定"
+  label_set_work_order_to_selected: "選択したチケットの作業順を設定"
+  button_auto_number: "自動採番"
+  text_auto_number_info: "選択したチケットに10刻みで作業順を自動設定します"
+  notice_work_orders_updated: "%{count}件のチケットの作業順を更新しました。"
+  error_work_orders_update_failed: "作業順の更新に失敗しました: %{message}"
+
+  # Buttons
+  button_preview: "プレビュー"
+  button_execute: "平準化を実行"
+  button_undo: "元に戻す"
+  button_apply: "適用"
+  button_cancel: "キャンセル"
+
+  # Project module
+  project_module_gantt_leveling: "ガントチャート平準化"
+
+  # Default labels
+  label_default_today: "デフォルト: 今日"
+
+  # Filter operator labels
+  label_all: "すべて"
+
+  # Gantt chart labels
+  label_zoom_in: "拡大"
+  label_zoom_out: "縮小"
+  label_months_from: "ヶ月分"
+  text_zoom_in: "拡大"
+  text_zoom_out: "縮小"
+
+  # Leveling settings labels
+  label_leveling_settings: "平準化設定"
+
+  # Query edit labels
+  label_gantt_display_settings: "ガント表示設定"
+  label_zoom: "ズーム"
+  label_zoom_minimal: "最小"
+  label_zoom_detailed: "詳細"
+  label_months: "表示月数"
+
+  # Query form labels
+  field_visibility: "可視性"
+  label_visibility_private: "自分のみ"
+  label_visibility_roles: "次のロールのみ"
+  label_visibility_public: "すべてのユーザー"

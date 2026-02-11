@@ -1,0 +1,57 @@
+<h2><%= @group.name %> - <%= l(:label_assign_users) %></h2>
+
+<div class="contextual">
+  <%= link_to l(:button_back), working_holiday_group_path(@group), class: 'icon icon-back' %>
+</div>
+
+<p class="hint"><%= l(:text_one_group_per_user_hint) %></p>
+
+<%= form_tag update_users_working_holiday_group_path(@group), method: :post do %>
+  <table class="list">
+    <thead>
+      <tr>
+        <th style="width: 30px;"><%= check_box_tag 'select_all', '1', false, id: 'select_all' %></th>
+        <th><%= l(:field_user) %></th>
+        <th><%= l(:label_current_group) %></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @available_users.each do |user| %>
+        <% current_group = @user_groups[user.id] %>
+        <% is_assigned = @assigned_user_ids.include?(user.id) %>
+        <tr class="<%= cycle('odd', 'even') %>">
+          <td>
+            <%= check_box_tag 'user_ids[]', user.id, is_assigned, class: 'user-checkbox' %>
+          </td>
+          <td><%= user.name %> (<%= user.login %>)</td>
+          <td>
+            <% if current_group %>
+              <% if current_group.id == @group.id %>
+                <span class="icon icon-checked"><%= current_group.name %></span>
+              <% else %>
+                <span class="icon icon-warning" title="<%= l(:text_user_will_be_moved) %>"><%= current_group.name %></span>
+              <% end %>
+            <% else %>
+              <span class="nodata">-</span>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  <p>
+    <%= submit_tag l(:button_save) %>
+    <%= link_to l(:button_cancel), working_holiday_group_path(@group) %>
+  </p>
+<% end %>
+
+<script>
+document.getElementById('select_all').addEventListener('change', function() {
+  var checkboxes = document.querySelectorAll('.user-checkbox');
+  for (var i = 0; i < checkboxes.length; i++) {
+    checkboxes[i].checked = this.checked;
+  }
+});
+</script>
+
+<% html_title @group.name, l(:label_assign_users) %>

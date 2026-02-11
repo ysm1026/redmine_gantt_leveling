@@ -1,0 +1,104 @@
+<%= error_messages_for 'query' %>
+
+<div class="box tabular">
+  <p>
+    <label for="query_name"><%= l(:field_name) %> <span class="required">*</span></label>
+    <%= text_field :query, :name, size: 80, required: true %>
+  </p>
+
+  <% if User.current.admin? || User.current.allowed_to?(:manage_public_queries, @project, global: true) %>
+    <p>
+      <label for="query_visibility"><%= l(:field_visibility) %></label>
+      <%= select :query, :visibility, [[l(:label_visibility_private), Query::VISIBILITY_PRIVATE], [l(:label_visibility_roles), Query::VISIBILITY_ROLES], [l(:label_visibility_public), Query::VISIBILITY_PUBLIC]], {} %>
+    </p>
+  <% end %>
+
+  <% if @project.nil? || User.current.allowed_to?(:manage_public_queries, nil, global: true) %>
+    <p>
+      <label for="query_is_for_all"><%= l(:field_is_for_all) %></label>
+      <%= check_box_tag 'query_is_for_all', '1', @query.project_id.nil?, id: 'query_is_for_all' %>
+    </p>
+  <% end %>
+</div>
+
+<fieldset id="filters"><legend><%= l(:label_filter_plural) %></legend>
+  <%= render partial: 'queries/filters', locals: { query: @query } %>
+</fieldset>
+
+<fieldset id="options" class="collapsible collapsed">
+  <legend onclick="toggleFieldset(this);">
+    <%= l(:label_options) %>
+  </legend>
+  <div style="display: none;">
+    <div id="list-definition">
+      <p>
+        <label for="query_draw_selected_columns">
+          <%= check_box :query, :draw_selected_columns, id: 'query_draw_selected_columns' %>
+          <%= l(:field_column_names) %>
+        </label>
+      </p>
+      <div class="query-columns">
+        <%= render_query_columns_selection(@query) %>
+      </div>
+    </div>
+  </div>
+</fieldset>
+
+<fieldset id="leveling-settings"><legend><%= l(:label_leveling_settings) %></legend>
+  <p>
+    <label for="base_date_field"><%= l(:field_base_date) %></label>
+    <%= date_field_tag :base_date, @query.gantt_leveling_base_date || Date.today, id: 'base_date_field' %>
+    <span class="info">(<%= l(:label_default_today) %>)</span>
+  </p>
+
+  <table class="list">
+    <thead>
+      <tr>
+        <th></th>
+        <th><%= l(:label_sort_key) %></th>
+        <th><%= l(:label_sort_order) %></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% 3.times do |i| %>
+        <tr class="<%= cycle('odd', 'even') %>">
+          <td><%= l(:label_sort_key_n, n: i + 1) %></td>
+          <td>
+            <%= select_tag "sort_keys[#{i}][key]",
+                options_for_select([
+                  ['', ''],
+                  [l(:field_priority), 'priority'],
+                  [l(:field_work_order), 'work_order'],
+                  [l(:field_start_date), 'start_date'],
+                  [l(:field_due_date), 'due_date'],
+                  [l(:field_issue_id), 'issue_id'],
+                  [l(:field_assigned_to), 'assigned_to']
+                ], @query.gantt_leveling_sort_keys&.dig(i, :key) || @query.gantt_leveling_sort_keys&.dig(i, 'key')) %>
+          </td>
+          <td>
+            <%= select_tag "sort_keys[#{i}][order]",
+                options_for_select([
+                  [l(:label_ascending), 'asc'],
+                  [l(:label_descending), 'desc']
+                ], @query.gantt_leveling_sort_keys&.dig(i, :order) || @query.gantt_leveling_sort_keys&.dig(i, 'order') || 'desc') %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  <p class="info"><%= l(:text_default_sort_order) %></p>
+
+  <p>
+    <label for="zoom"><%= l(:label_zoom) %></label>
+    <%= select_tag :zoom, options_for_select([
+      ['1 - ' + l(:label_zoom_minimal), 1],
+      ['2', 2],
+      ['3', 3],
+      ['4 - ' + l(:label_zoom_detailed), 4]
+    ], @query.gantt_leveling_zoom || 4) %>
+  </p>
+  <p>
+    <label for="months"><%= l(:label_months) %></label>
+    <%= number_field_tag :months, @query.gantt_leveling_months || 6, min: 1, max: 24, style: 'width: 60px;' %>
+  </p>
+</fieldset>

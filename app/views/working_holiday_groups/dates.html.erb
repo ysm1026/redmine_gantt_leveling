@@ -1,0 +1,90 @@
+<h2><%= @group.name %> - <%= l(:label_working_holiday_date) %></h2>
+
+<div class="contextual">
+  <%= link_to l(:button_back), working_holiday_group_path(@group), class: 'icon icon-back' %>
+</div>
+
+<h3><%= l(:label_add_date) %></h3>
+<%= form_tag add_date_working_holiday_group_path(@group), method: :post do %>
+  <div class="box tabular">
+    <p>
+      <label><%= l(:field_date) %></label>
+      <%= date_field_tag :date, Date.today, required: true %>
+    </p>
+    <p>
+      <label><%= l(:label_date_type) %></label>
+      <%= select_tag :date_type, options_for_select([
+        [l(:label_date_type_working), 'working'],
+        [l(:label_date_type_holiday), 'holiday']
+      ]), required: true %>
+    </p>
+    <p>
+      <label><%= l(:label_memo) %></label>
+      <%= text_field_tag :memo, '', size: 50 %>
+    </p>
+  </div>
+  <p><%= submit_tag l(:label_add_date) %></p>
+<% end %>
+
+<hr/>
+
+<h3><%= l(:label_working_days) %> (<%= @working_dates.count %>)</h3>
+<p class="hint"><%= l(:text_working_days_hint) %></p>
+
+<% if @working_dates.any? %>
+  <table class="list">
+    <thead>
+      <tr>
+        <th><%= l(:field_date) %></th>
+        <th><%= l(:label_memo) %></th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @working_dates.each do |date| %>
+        <tr class="<%= cycle('odd', 'even') %>">
+          <td><%= format_date(date.date) %></td>
+          <td><%= date.memo %></td>
+          <td class="buttons">
+            <%= link_to l(:button_delete), remove_date_working_holiday_group_path(@group, date_id: date.id), method: :delete, data: { confirm: l(:text_are_you_sure) }, class: 'icon icon-del' %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% else %>
+  <p class="nodata"><%= l(:label_no_data) %></p>
+<% end %>
+
+<hr/>
+
+<h3><%= l(:label_holiday_dates) %> (<%= @holiday_dates.count %>)</h3>
+<p class="hint"><%= l(:text_holiday_dates_hint) %></p>
+
+<% if @holiday_dates.any? %>
+  <table class="list">
+    <thead>
+      <tr>
+        <th><%= l(:field_date) %></th>
+        <th><%= l(:label_memo) %></th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% reset_cycle %>
+      <% @holiday_dates.each do |date| %>
+        <tr class="<%= cycle('odd', 'even') %>">
+          <td><%= format_date(date.date) %></td>
+          <td><%= date.memo %></td>
+          <td class="buttons">
+            <%= link_to l(:button_delete), remove_date_working_holiday_group_path(@group, date_id: date.id), method: :delete, data: { confirm: l(:text_are_you_sure) }, class: 'icon icon-del' %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% else %>
+  <p class="nodata"><%= l(:label_no_data) %></p>
+<% end %>
+
+<% html_title @group.name, l(:label_working_holiday_date) %>

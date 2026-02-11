@@ -1,0 +1,520 @@
+/* Gantt Leveling Plugin Styles */
+
+/* Filter form styles - matching Redmine's standard filter UI */
+#query_form_with_buttons {
+  margin-bottom: 1em;
+}
+
+#query_form_content fieldset {
+  margin-bottom: 0.5em;
+}
+
+#query_form_content fieldset legend {
+  cursor: pointer;
+  padding-right: 1em;
+}
+
+/* Filter table - using Redmine's flexbox layout */
+#query_form_content #filters-table {
+  float: left;
+  width: auto;
+}
+
+#query_form_content #filters-table .field {
+  width: 230px;
+}
+
+/* Query form page - fix filter layout */
+#query-form {
+  overflow: visible !important;
+}
+
+#query-form fieldset#filters {
+  overflow: visible !important;
+  padding: 8px;
+  margin: 8px 0;
+}
+
+#query-form fieldset#filters #filters-table {
+  float: none !important;
+  width: auto;
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+}
+
+#query-form fieldset#filters #filters-table .filter {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  margin: 5px 0 0 0 !important;
+  padding-left: 0 !important;
+}
+
+#query-form fieldset#filters #filters-table .filter .field {
+  width: auto !important;
+  min-width: 150px !important;
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+}
+
+/* Reset label styles that might be inherited */
+#query-form fieldset#filters #filters-table .filter .field label {
+  float: none !important;
+  text-align: left !important;
+  margin-left: 0 !important;
+  margin-right: 5px !important;
+  width: auto !important;
+  font-weight: normal !important;
+  display: inline !important;
+}
+
+#query-form fieldset#filters .add-filter {
+  float: none !important;
+  width: auto !important;
+  text-align: left;
+  margin-top: 10px;
+  margin-left: 0 !important;
+  clear: both;
+}
+
+/* Fix fieldset legend styling */
+#query-form fieldset legend,
+#leveling-settings legend {
+  font-weight: bold;
+}
+
+/* Sort keys table - left aligned, not full width */
+#query-form #leveling-settings table.list,
+#leveling-settings table.list {
+  width: auto;
+}
+
+#filters-table .filter {
+  margin: 5px 0 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+
+#filters-table .filter .field label {
+  font-weight: bold;
+}
+
+#filters-table .filter .operator select {
+  width: 120px;
+}
+
+#filters-table .filter .values {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+#filters-table .filter .values select {
+  min-width: 150px;
+}
+
+#filters-table .filter .values input[type="date"] {
+  min-width: 150px;
+}
+
+#filters-table .filter .values .info {
+  color: #666;
+  font-size: 0.9em;
+}
+
+/* Toggle multiselect button - matching Redmine's style */
+.toggle-multiselect {
+  margin-right: 5px;
+  cursor: pointer;
+}
+
+/* Sort keys table */
+.sort-keys-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sort-keys-table td {
+  padding: 4px 8px 4px 0;
+  vertical-align: middle;
+}
+
+.sort-keys-table td.field {
+  font-weight: bold;
+  width: 100px;
+  white-space: nowrap;
+}
+
+.sort-keys-table td.values select {
+  margin-right: 5px;
+}
+
+p.buttons {
+  margin-top: 1em;
+}
+
+p.buttons a.icon {
+  margin-right: 10px;
+}
+
+/* Loading state for buttons */
+a.icon.loading {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+a.icon.loading::after {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: 5px;
+  border: 2px solid #ccc;
+  border-top: 2px solid #3498db;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  vertical-align: middle;
+}
+
+/* Preview table styles */
+.gantt-leveling-preview {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.gantt-leveling-preview th,
+.gantt-leveling-preview td {
+  padding: 8px;
+  border: 1px solid #ddd;
+}
+
+.gantt-leveling-preview .changed {
+  background-color: #ffffcc;
+}
+
+.gantt-leveling-preview .date-changed {
+  color: #c00;
+  font-weight: bold;
+}
+
+/* Progress indicator */
+.gantt-leveling-progress {
+  text-align: center;
+  padding: 20px;
+}
+
+.gantt-leveling-progress .spinner {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #f3f3f3;
+  border-top: 2px solid #3498db;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* ================================================
+   Gantt Chart Styles - Matching Redmine's Gantt
+   ================================================ */
+
+/* Gantt chart container - matches Redmine */
+.gantt-chart {
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+
+/* Use Redmine's gantt-table style */
+.gantt-chart table.gantt-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.gantt-chart table.gantt-table td {
+  padding: 0px;
+}
+
+/* Subject column - matches Redmine's gantt_subjects_column */
+.gantt_subjects_column {
+  width: 330px;
+  vertical-align: top;
+}
+
+.gantt_subjects_container {
+  position: relative;
+  width: 330px;
+  overflow: visible;
+}
+
+/* Subject container header area handled by inline styles */
+
+.gantt-subject-icon {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  line-height: 16px;
+  text-align: center;
+  background: #628db6;
+  color: #fff;
+  border-radius: 2px;
+  font-size: 10px;
+  margin-right: 3px;
+  vertical-align: middle;
+}
+
+/* Issue links in subjects */
+.gantt_subjects a {
+  color: #333;
+  text-decoration: none;
+}
+
+.gantt_subjects a:hover {
+  text-decoration: underline;
+}
+
+/* Issue status classes */
+.gantt_subjects .issue-overdue a {
+  color: #c00;
+}
+
+.gantt_subjects .issue-closed a {
+  text-decoration: line-through;
+}
+
+/* Chart column */
+.gantt-chart-column {
+  vertical-align: top;
+}
+
+/* Gantt area - matches Redmine's #gantt_area */
+.gantt-area {
+  position: relative;
+  overflow: auto;
+}
+
+/* Gantt headers - matches Redmine's gantt_hdr */
+.gantt_hdr {
+  position: absolute;
+  top: 0;
+  height: 16px;
+  border-top: 1px solid #c0c0c0;
+  border-bottom: 1px solid #c0c0c0;
+  border-left: 1px solid #c0c0c0;
+  text-align: center;
+  overflow: hidden;
+}
+
+#gantt_area .gantt_hdr {
+  border-left: 0px;
+  border-right: 1px solid #c0c0c0;
+}
+
+.gantt_subjects_container .gantt_hdr {
+  position: static;
+  border-right: 1px solid #c0c0c0;
+}
+
+/* Gantt subjects styling */
+.gantt_subjects {
+  font-size: 0.8em;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+}
+
+.gantt_subjects div {
+  line-height: 16px;
+  height: 16px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+  width: 100%;
+}
+
+.gantt_subjects div:hover {
+  background-color: #ffffdd;
+}
+
+.gantt_hdr a {
+  color: #628db6;
+  text-decoration: none;
+}
+
+.gantt_hdr a:hover {
+  text-decoration: underline;
+}
+
+.gantt_hdr.nwday {
+  background-color: #f1f1f1;
+  color: #999;
+}
+
+/* Task bars - matches Redmine's .task */
+.task {
+  position: absolute;
+  height: 8px;
+  font-size: 0.8em;
+  color: #888;
+  padding: 0;
+  margin: 0;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.task_todo {
+  background: #aaa url(/task_todo.png);
+  border: 1px solid #aaa;
+}
+
+.task_done {
+  background: #00c600 url(/task_done.png);
+  border: 1px solid #00c600;
+}
+
+.task_late {
+  background: #f66 url(/task_late.png);
+  border: 1px solid #f66;
+}
+
+.task_ahead {
+  background: #3399ff;
+  border: 1px solid #2277cc;
+}
+
+.task.label {
+  width: 100%;
+  height: auto;
+  background: transparent;
+  border: none;
+}
+
+/* Today line - matches Redmine's #today_line */
+#today_line, .gantt-today-line {
+  position: absolute;
+  width: 10px;
+  border-left: 1px dashed red;
+  z-index: 10;
+}
+
+/* SVG for dependencies */
+.gantt-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 15;
+}
+
+/* Preview area adjustments */
+#preview-area {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #d7d7d7;
+}
+
+#preview-results .changed {
+  background-color: #ffffcc;
+}
+
+/* Gantt project and issue rows */
+.gantt-project-row {
+  background-color: transparent;
+}
+
+.gantt-project-row:hover,
+.gantt-issue-row:hover {
+  background-color: #ffffdd;
+}
+
+.gantt-project-row .expander {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.gantt-project-row a,
+.gantt-issue-row a {
+  color: #333;
+  text-decoration: none;
+}
+
+.gantt-issue-row .issue-id a {
+  color: #628db6;
+}
+
+.gantt-issue-row .issue-subject a {
+  color: #333;
+}
+
+/* SVG icons in gantt */
+.gantt-project-row svg,
+.gantt-issue-row svg {
+  vertical-align: middle;
+}
+
+/* Avatar margin - matches Redmine's .gantt_subjects .avatar */
+.gantt_subjects .avatar,
+.gantt_subjects .icon-avatar {
+  margin-right: 4px;
+}
+
+/* Preview table - disable resizable handles */
+#gantt-preview .ui-resizable-handle,
+#gantt-preview .ui-resizable-e,
+#gantt-preview .ui-resizable-s,
+#gantt-preview .ui-resizable-se,
+.gantt-preview-table .ui-resizable-handle {
+  display: none !important;
+}
+
+/* Preview table - clip overflow to prevent z-index issues */
+#gantt-preview td.gantt_subjects_column {
+  overflow: hidden !important;
+  position: relative;
+  clip-path: inset(0) !important;
+  contain: paint !important;
+}
+
+#gantt-preview .gantt_subjects_container {
+  overflow: hidden !important;
+  position: relative !important;
+  z-index: 0 !important;
+  clip-path: inset(0) !important;
+  contain: paint !important;
+}
+
+/* gantt_subjectsはwidth:0で設計されており、子要素がインライン幅を持つ。
+   overflow:hiddenは親コンテナで行い、gantt_subjects自体には適用しない */
+#gantt-preview .gantt_subjects {
+  z-index: auto !important;
+}
+
+/* 個々の行はテキストのオーバーフローをクリップ */
+#gantt-preview .gantt-issue-row,
+#gantt-preview .gantt-project-row {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* Preview table - ensure selected columns clip content */
+#gantt-preview td.gantt_selected_column {
+  overflow: hidden !important;
+  position: relative;
+  clip-path: inset(0) !important;
+  contain: paint !important;
+}
+
+#gantt-preview .gantt_selected_column_container {
+  overflow: hidden !important;
+  clip-path: inset(0) !important;
+  contain: paint !important;
+}
+
+#gantt-preview .gantt_selected_column_content {
+  overflow: hidden !important;
+}

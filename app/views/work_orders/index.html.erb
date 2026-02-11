@@ -1,0 +1,109 @@
+<h2><%= l(:label_work_order_bulk_edit) %></h2>
+
+<p><%= l(:text_work_order_description) %></p>
+
+<%= form_tag(update_all_project_work_orders_path(@project), method: :post, id: 'work-orders-form') do %>
+  <table class="list issues sortable" id="work-orders-table">
+    <thead>
+      <tr>
+        <th class="checkbox"><%= check_box_tag 'check_all', '', false, class: 'toggle-selection' %></th>
+        <th>#</th>
+        <th><%= l(:field_tracker) %></th>
+        <th><%= l(:field_subject) %></th>
+        <th><%= l(:field_priority) %></th>
+        <th><%= l(:field_assigned_to) %></th>
+        <th><%= l(:field_work_order) %></th>
+      </tr>
+    </thead>
+    <tbody id="sortable-issues">
+      <% @issues.each_with_index do |issue, index| %>
+        <tr class="issue <%= issue.css_classes %>" data-issue-id="<%= issue.id %>">
+          <td class="checkbox"><%= check_box_tag "selected[#{issue.id}]", '1', false %></td>
+          <td><%= link_to "##{issue.id}", issue_path(issue) %></td>
+          <td><%= issue.tracker.name %></td>
+          <td><%= link_to issue.subject, issue_path(issue) %></td>
+          <td><%= issue.priority.name %></td>
+          <td><%= issue.assigned_to&.name %></td>
+          <td class="work-order">
+            <% current_value = issue.custom_value_for(@work_order_field)&.value %>
+            <%= number_field_tag "work_orders[#{issue.id}]", current_value, min: 0, class: 'work-order-input', style: 'width: 60px;' %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+
+  <div class="contextual">
+    <%= submit_tag l(:button_save), class: 'btn btn-primary' %>
+    <%= link_to l(:button_cancel), project_gantt_leveling_index_path(@project), class: 'btn' %>
+  </div>
+<% end %>
+
+<div class="box">
+  <h3><%= l(:label_bulk_set) %></h3>
+  <p>
+    <%= l(:label_set_work_order_to_selected) %>:
+    <%= number_field_tag :bulk_work_order, '', min: 0, id: 'bulk-work-order-value', style: 'width: 60px;' %>
+    <%= button_tag l(:button_apply), type: 'button', id: 'apply-bulk-work-order', class: 'btn' %>
+  </p>
+  <p>
+    <%= button_tag l(:button_auto_number), type: 'button', id: 'auto-number', class: 'btn' %>
+    <span class="info"><%= l(:text_auto_number_info) %></span>
+  </p>
+</div>
+
+<%= stylesheet_link_tag 'gantt_leveling', plugin: 'redmine_gantt_leveling' %>
+<%= javascript_include_tag 'gantt_leveling', plugin: 'redmine_gantt_leveling' %>
+
+<%= javascript_tag do %>
+  $(function() {
+    // Toggle all checkboxes
+    $('.toggle-selection').on('change', function() {
+      var checked = $(this).prop('checked');
+      $('#work-orders-table input[type=checkbox]').prop('checked', checked);
+    });
+
+    // Apply bulk work order to selected issues
+    $('#apply-bulk-work-order').on('click', function() {
+      var value = $('#bulk-work-order-value').val();
+      $('#work-orders-table input[type=checkbox]:checked').each(function() {
+        var row = $(this).closest('tr');
+        row.find('.work-order-input').val(value);
+      });
+    });
+
+    // Auto number selected issues
+    $('#auto-number').on('click', function() {
+      var startValue = 10;
+      var increment = 10;
+      var currentValue = startValue;
+
+      $('#sortable-issues tr').each(function() {
+        var checkbox = $(this).find('input[type=checkbox]');
+        if (checkbox.prop('checked') || $('#work-orders-table .toggle-selection').prop('checked') === false) {
+          $(this).find('.work-order-input').val(currentValue);
+          currentValue += increment;
+        }
+      });
+    });
+
+    // Make table sortable (requires jQuery UI)
+    if (typeof $.fn.sortable !== 'undefined') {
+      $('#sortable-issues').sortable({
+        handle: 'td:first-child',
+        cursor: 'move',
+        update: function(event, ui) {
+          // Update work order values after reordering
+          var startValue = 10;
+          var increment = 10;
+          var currentValue = startValue;
+
+          $('#sortable-issues tr').each(function() {
+            $(this).find('.work-order-input').val(currentValue);
+            currentValue += increment;
+          });
+        }
+      });
+    }
+  });
+<% end %>

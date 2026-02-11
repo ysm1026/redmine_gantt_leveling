@@ -1,0 +1,49 @@
+<h2><%= @group.name %></h2>
+
+<div class="contextual">
+  <%= link_to l(:button_edit), edit_working_holiday_group_path(@group), class: 'icon icon-edit' %>
+  <%= link_to l(:label_working_holiday_date), dates_working_holiday_group_path(@group), class: 'icon icon-calendar' %>
+  <%= link_to l(:label_assign_users), assign_users_working_holiday_group_path(@group), class: 'icon icon-user' %>
+  <%= link_to l(:button_back), working_holiday_groups_path, class: 'icon icon-back' %>
+</div>
+
+<div class="splitcontent">
+  <div class="splitcontentleft">
+    <h3><%= l(:label_working_holiday_date) %> (<%= @dates.count %>)</h3>
+    <% if @dates.any? %>
+      <table class="list">
+        <thead>
+          <tr>
+            <th><%= l(:field_date) %></th>
+            <th><%= l(:label_memo) %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @dates.each do |date| %>
+            <tr class="<%= cycle('odd', 'even') %>">
+              <td><%= format_date(date.date) %></td>
+              <td><%= date.memo %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% else %>
+      <p class="nodata"><%= l(:label_no_data) %></p>
+    <% end %>
+  </div>
+
+  <div class="splitcontentright">
+    <h3><%= l(:label_assigned_to) %> (<%= @users.count %>)</h3>
+    <% if @users.any? %>
+      <ul>
+        <% @users.each do |user| %>
+          <li><%= link_to_user(user) %></li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="nodata"><%= l(:label_no_data) %></p>
+    <% end %>
+  </div>
+</div>
+
+<% html_title @group.name %>
